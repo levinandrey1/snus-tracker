@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Snus-Zähler</title>
+<meta name="description" content="Schrittweise mit Snus aufhören: Beutel zählen, Plan folgen, Fortschritt sehen.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snus-Zähler">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE: fröhlich, ermutigend, verspielt wie eine Lern-App, aber ehrlich mit den Zahlen
+   IDEA: der Weg zum Ziel als Pfad mit Stationen, der Tag als Snus-Dose von oben
+   PICTURE: helle Dose mit den erlaubten Beuteln im Kreis; Wochen-Pfad im Plan
+   COLOUR and TYPE: Weiss, Pfefferminz-Teal #0e9f8e, Sonnengelb für die Serie, Koralle für über dem Limit; Nunito (lokal)
+   LAYOUT: Handy-App mit Tab-Leiste unten, Karten mit dicker Unterkante, max. 720px */
+@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-600.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-700.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-800.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-900.woff2) format("woff2")}
+:root{color-scheme:light;--card:#fff;--soft:#f1f4f6;--soft2:#eef1f3;--pe:#d5dbe0;--bg:#fff;--ink:#3c4650;--mut:#6f7c89;--line:#e5e9ec;--t:#0e9f8e;--td:#0a7d70;--tl:#e3f7f4;--y:#ffc21a;--yd:#e0a400;--yl:#fff6d9;--c:#ff4b4b;--b:#3b82f6;--bl:#e6f0ff}
+:root[data-mode=dark]{color-scheme:dark;--bg:#131f24;--card:#1a2a31;--soft:#22343c;--soft2:#22343c;--pe:#3a4f5a;--ink:#e8eef2;--mut:#98a9b5;--line:#2c3f48;--t:#13ad9a;--td:#0b7a6d;--tl:#173b3a;--yd:#c99400;--yl:#2d2a18;--c:#ff6161;--b:#5b9bff;--bl:#18294a}
+:root[data-mode=dark] .welcome,:root[data-mode=dark] .nav button[aria-current=page]{border-color:#245b55}
+:root[data-mode=dark] .active{border-color:#2a4573}:root[data-mode=dark] .crave{border-color:#5a4a1c}
+:root[data-mode=dark] .node{color:#7d909c}:root[data-mode=dark] .node.cur{outline-color:#5a4a1c;color:#3a2b00}:root[data-mode=dark] .node.goal{box-shadow:0 5px 0 #245b55}
+:root[data-mode=dark] .ybtn{color:#3a2b00}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-weight:900;margin:0;line-height:1.15}h2{font-size:21px;margin:0 0 12px}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:16px;min-height:46px;padding:10px 16px;color:var(--ink);background:var(--card);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.btn{background:var(--t);color:#fff;box-shadow:0 4px 0 var(--td);text-transform:uppercase;letter-spacing:.03em;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--td)}
+.btn2{border:2px solid var(--line);box-shadow:0 4px 0 var(--line);background:var(--card)}.btn2:active{transform:translateY(4px);box-shadow:none}
+.card{border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:16px;background:var(--card)}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+.tab{display:none}.tab.on{display:block}
+.muted{color:var(--mut)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>try{var _s=(JSON.parse(localStorage.getItem('snus-zaehler-v2')||'{}').set||{}),_m=_s.theme||'auto';if(_m==='dark'||(_m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-mode','dark')}catch(e){}</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
+.top h1{font-size:21px;flex:1;display:flex;align-items:center;gap:8px}
+.pill{display:flex;align-items:center;gap:5px;font-weight:900;font-size:17px;white-space:nowrap}
+.pill svg{width:24px;height:24px}
+.hav{display:flex;flex:none;padding:0;min-height:0;background:none;border-radius:50%}.hav:active{transform:scale(.94)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.hav svg{width:38px;height:38px;border-radius:50%;display:block;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.top h1{min-width:0}.ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){.ttl{display:none}}
+.gear{width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;color:var(--mut);background:none;flex:none}
+.gear:active{background:var(--soft)}
+@media(max-width:420px){.top h1{font-size:17px}.hav svg{width:36px;height:36px}.top .wrap{gap:4px}.pill{font-size:15px}.pill svg{width:20px;height:20px}.gear{width:40px;height:40px;min-height:40px}}
+.setp{position:fixed;inset:0;z-index:25;background:var(--bg);overflow:auto;display:none;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.setp.on{display:block;animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.setp .hd{position:sticky;top:0;background:var(--card);border-bottom:2px solid var(--line);z-index:2;padding-top:env(safe-area-inset-top)}
+.setp .hd .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
+.setp .hd h2{flex:1;margin:0}
+.setp .cl{width:44px;height:44px;min-height:44px;padding:0;font-size:26px;line-height:1;border-radius:12px;background:none;color:var(--mut)}
+</style>
+<header class="top"><div class="wrap">
+  <h1><button class="hav" id="hdrAv" aria-label="Profilbild ändern"></button><span class="sr">Snus-Zähler</span></h1>
+  <span class="pill" title="Tage am Stück im Plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.2 2.8C10.5 8.6 11 5 12 2z" fill="#ffc21a" stroke="#e0a400" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="pStreak">0</span></span>
+  <span class="pill" title="Gespart" style="color:var(--t)"><span id="pSaved">CHF 0</span></span>
+  <button class="gear" id="planBtn" aria-label="Plan"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 4h11l-2 4 2 4H6"/></svg></button>
+  <button class="gear" id="gearBtn" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div></header>
+
+<main class="wrap">
+<!-- ============ HEUTE ============ -->
+<section class="tab on" id="t-heute" aria-label="Heute">
+<style>
+.welcome{margin-top:16px;background:var(--tl);border-color:#bfe9e3}
+.welcome p{margin:0 0 12px}
+.welcome .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.daynav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 4px}
+.daynav button{width:46px;padding:0;font-size:22px}
+.daynav button:disabled{opacity:.35}
+#dlabel{font-weight:900;font-size:18px;text-align:center}
+.can{display:block;width:min(100%,300px);aspect-ratio:1;margin:0 auto;transition:transform .2s}
+.can.pop{transform:scale(1.05)}
+#status{text-align:center;font-weight:800;font-size:19px;margin:4px 0 6px}
+.chip{display:inline-block;background:var(--tl);color:var(--td);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px}
+.center{text-align:center}
+.active{margin-top:14px;background:var(--bl);border-color:#cfe0fb}
+.active .bar{height:14px;border-radius:99px;background:var(--card);margin-top:8px;overflow:hidden}
+.active .bar i{display:block;height:100%;background:var(--b);border-radius:99px}
+#addBtn{width:100%;font-size:19px;min-height:60px;margin:16px 0 4px}
+.entries{list-style:none;margin:0;padding:0}
+.entries li button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 6px;border-radius:12px;text-align:left;min-height:52px;font-weight:700}
+.entries li+li{border-top:2px solid var(--line)}
+.entries .tm{font-weight:900;font-size:19px;font-variant-numeric:tabular-nums}
+.entries .ed{color:var(--mut);font-size:14px}
+</style>
+  <div class="card welcome" id="welcome" hidden>
+    <h2>Willkommen!</h2>
+    <p>Stell zuerst deinen Plan ein: wie viel du jetzt nimmst, womit du startest und ab wann du snusfrei sein willst. Oder hol deine Daten aus einer anderen Version.</p>
+    <div class="row"><button class="btn" id="wSet">Plan einstellen</button><button class="btn2" id="wOk">Passt so</button></div>
+  </div>
+  <div class="daynav"><button class="btn2" id="prev" aria-label="Vorheriger Tag">‹</button><div id="dlabel"></div><button class="btn2" id="next" aria-label="Nächster Tag">›</button></div>
+  <svg class="can" id="can" viewBox="0 0 320 320" role="img" aria-label="Beutel an diesem Tag"></svg>
+  <p id="status"></p>
+  <div class="center"><span class="chip" id="planline"></span></div>
+  <div class="card active" id="active" hidden>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>Beutel ist drin</strong><span id="actTxt" class="small"></span></div>
+    <div class="bar"><i id="actBar"></i></div>
+  </div>
+  <button class="btn" id="addBtn">+1 Snus eintragen</button>
+  <div class="card" style="margin-top:14px">
+    <h3 style="font-size:18px;margin-bottom:6px" id="listTitle">Heute eingetragen</h3>
+    <ul class="entries" id="entries"></ul>
+    <p class="small muted" style="margin:6px 0 0">Tippe auf einen Eintrag, um ihn zu ändern oder zu löschen.</p>
+  </div>
+
+<style>
+.crave{margin-top:16px;background:var(--yl);border-color:#f6e2a3}
+.crave .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.timer{display:none;text-align:center}
+.crave.on .timer{display:block}.crave.on .intro{display:none}
+.breath{width:110px;height:110px;margin:4px auto 8px;border-radius:50%;background:radial-gradient(circle,var(--y) 0 40%,#ffe7a3 60%,transparent 72%);transform:scale(.65);transition:transform 4s ease-in-out}
+.breath.in{transform:scale(1)}.breath.out{transition-duration:6s}
+#clock{font-weight:900;font-size:46px;font-variant-numeric:tabular-nums;line-height:1}
+#cue{font-weight:800;margin:6px 0}
+.tips{margin:6px 0 4px;padding-left:20px;text-align:left;font-size:15px}
+.ybtn{background:var(--y);box-shadow:0 4px 0 var(--yd);color:#4a3600}
+</style>
+  <div class="card crave" id="crave">
+    <h2 style="margin-bottom:4px">Verlangen?</h2>
+    <div class="intro">
+      <p style="margin:0">Ein Drang ist meist nach 3 bis 5 Minuten vorbei. Halt ihn mit dem Timer aus.</p>
+      <div class="row"><button class="btn ybtn" id="cstart">Timer 5 Min</button><button class="btn2" id="resist">Überstanden +1</button></div>
+    </div>
+    <div class="timer">
+      <div class="breath" id="breath"></div>
+      <div id="clock">5:00</div>
+      <div id="cue">Einatmen …</div>
+      <ul class="tips"><li>Ein Glas Wasser trinken</li><li>Aufstehen, kurz raus</li><li>Etwas essen oder Kaugummi kauen</li></ul>
+      <div class="row"><button class="btn ybtn" id="cdone" hidden>Geschafft!</button><button class="btn2" id="cstop">Abbrechen</button></div>
+    </div>
+  </div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.tile .num{font-weight:900;font-size:clamp(24px,7vw,30px);line-height:1.1;white-space:nowrap}
+.tile .l{font-weight:800}
+.tile .x{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.35}
+.tile,.kpi{position:relative}.tile .num,.kpi .num,.tile .l{padding-right:26px}
+.ib{position:absolute;top:8px;right:8px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--mut);font:900 13px/1 Nunito,sans-serif;display:grid;place-items:center;text-transform:none}
+.ib::after{content:"";position:absolute;inset:-9px}.ib:active{background:var(--tl)}
+#info .box{max-height:86vh;overflow:auto}#info .box p{margin:0 0 10px}
+#themeSeg button{font-size:14px;padding:6px 4px}
+.folder{display:block;width:100%;text-align:left;margin:34px 0 4px;padding:0;background:none;position:relative;min-height:0;border-radius:20px}
+.ftab{position:absolute;top:-24px;left:14px;background:var(--y);color:#4a3600;font-weight:900;font-size:14px;padding:3px 16px 8px;border-radius:12px 12px 0 0}
+.fbody{display:flex;align-items:center;gap:12px;background:var(--yl);border:2px solid #f0d27a;border-bottom-width:5px;border-radius:6px 20px 20px 20px;padding:12px 14px;position:relative}
+.folder:active .fbody{transform:translateY(2px)}
+.fminis{display:flex;flex:1;min-width:0;overflow:hidden}.fminis svg{width:48px;height:48px;flex:none;margin-right:-8px}
+.lockmini svg,.badge.lock svg,.lockbig svg{filter:grayscale(1);opacity:.35}
+.fcount{font-size:14px;color:var(--mut);white-space:nowrap}.fcount strong{font-size:22px;color:var(--ink)}
+.fchev{font-size:28px;color:var(--mut);line-height:1}
+:root[data-mode=dark] .fbody{border-color:#5a4a1c}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 24px}
+@media(min-width:560px){.bgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 6px;border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;background:var(--card);min-height:0;font-weight:700}
+.badge svg{width:70px;height:70px}
+.badge .bn{font-weight:900;font-size:14px;line-height:1.2}
+.badge .bd{font-size:12px;color:var(--mut);line-height:1.25}
+.bprog{width:80%;height:6px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:2px}.bprog i{display:block;height:100%;background:var(--t);border-radius:99px}
+.bbig{display:block;width:140px;height:140px;margin:4px auto 10px;animation:bpop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bpop{from{transform:scale(.3) rotate(-12deg);opacity:0}}
+.newgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:8px}.newgrid .badge{width:30%;animation:bpop .55s cubic-bezier(.3,1.6,.5,1)}
+.calc{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.calc div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.calc div span:last-child{white-space:nowrap;text-align:right}
+.calc .tot{border-top:2px solid var(--line);margin-top:6px;padding-top:6px;font-weight:900}
+</style>
+  <div class="tiles">
+    <div class="card tile"><div class="num" style="color:var(--t)" id="saved">CHF 0.00</div><div class="l">Gespart</div><button class="ib" data-i="saved" aria-label="Info zu Gespart">i</button></div>
+    <div class="card tile"><div class="num" style="color:var(--yd)" id="streak">0</div><div class="l">Tage am Stück im Plan</div><button class="ib" data-i="streak" aria-label="Info zu Tage am Stück">i</button></div>
+    <div class="card tile"><div class="num" id="left">0</div><div class="l" id="leftl">Tage bis snusfrei</div><button class="ib" data-i="left" aria-label="Info zu Tage bis snusfrei">i</button></div>
+    <div class="card tile"><div class="num" id="res">0</div><div class="l">Verlangen überstanden</div><button class="ib" data-i="res" aria-label="Info zu Verlangen überstanden">i</button><button class="btn2" id="resMinus" style="margin-top:8px;min-height:38px;width:100%;font-size:14px">−1 korrigieren</button></div>
+  </div>
+</section>
+
+<!-- ============ STATISTIK ============ -->
+<section class="tab" id="t-stats" aria-label="Statistik">
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--soft);border-radius:16px;padding:5px;margin:16px 0 10px}
+.seg button{min-height:42px;border-radius:12px;background:transparent;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--t);box-shadow:0 2px 0 var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+@media(min-width:560px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{padding:12px 14px}.kpi .num{font-weight:900;font-size:24px;line-height:1.15;white-space:nowrap}.kpi .l{font-size:13px;color:var(--mut);font-weight:700}
+.chart{margin-top:14px}
+.chart .sub{font-size:14px;color:var(--mut);margin:-6px 0 10px}
+.plot{position:relative;height:170px;display:flex;align-items:flex-end;gap:2px;border-bottom:2px solid var(--line);padding-top:18px}
+.col{flex:1;position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.col .f{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--t)}
+.col .f.o{background:var(--c)}.col .f.n{background:var(--b)}
+.col .v{position:absolute;font-size:12px;font-weight:800;color:var(--ink);transform:translateY(-100%);padding-bottom:2px}
+.col .lm{position:absolute;left:8%;right:8%;height:3px;background:var(--ink);border-radius:2px;opacity:.55}
+.xl{display:flex;gap:2px;margin-top:4px}.xl span{flex:1;text-align:center;font-size:11px;color:var(--mut);white-space:nowrap;overflow:visible}
+.ymax{position:absolute;top:0;left:0;font-size:11px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.insight{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hrow{display:grid;grid-template-columns:4.2em minmax(0,1fr) 4.4em;gap:10px;align-items:center;margin:6px 0}
+.hrow .tr{height:16px;background:var(--soft);border-radius:99px;overflow:hidden}.hrow .tr i{display:block;height:100%;background:var(--t);border-radius:99px}
+.hrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.empty{text-align:center;padding:26px 10px;color:var(--mut)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;transform:translate(-50%,-110%);white-space:nowrap;display:none}
+details{margin-top:12px}summary{cursor:pointer;font-weight:800;color:var(--t)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+  <button class="folder" id="badgeOpen" aria-label="Abzeichen öffnen"><span class="ftab">Abzeichen</span><span class="fbody"><span class="fminis" id="bMinis"></span><span class="fcount"><strong id="bCount">0</strong> von <span id="bTotal">0</span></span><span class="fchev">›</span></span></button>
+  <div class="seg" role="group" aria-label="Zeitraum"><button data-r="d" aria-pressed="false">Tag</button><button data-r="w" aria-pressed="true">Woche</button><button data-r="m" aria-pressed="false">Monat</button></div>
+  <div class="daynav" style="margin-top:4px"><button class="btn2" id="sprev" aria-label="Zurück">‹</button><div id="slabel" style="font-weight:900;text-align:center"></div><button class="btn2" id="snext" aria-label="Weiter">›</button></div>
+  <div id="stats"></div>
+  <div id="tip"></div>
+</section>
+
+<!-- ============ SHOP ============ -->
+<section class="tab" id="t-shop" aria-label="Shop">
+<style>
+.wallet{display:flex;align-items:center;gap:14px;margin-top:16px;position:relative;background:var(--yl);border-color:#f0d27a}
+:root[data-mode=dark] .wallet{border-color:#5a4a1c}
+.wav{flex:none}.wav svg{width:66px;height:66px;border-radius:50%;display:block;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.wl{font-size:14px;color:var(--mut);font-weight:800}
+.wnum{display:flex;align-items:center;gap:8px;font-weight:900;font-size:34px;line-height:1.1}
+.wnum .coin{width:30px;height:30px}
+.seg4{grid-template-columns:repeat(4,1fr)!important}.seg4 button{font-size:13px;padding:6px 2px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 20px}
+@media(min-width:560px){.sgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sitem{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:2px solid var(--line);border-bottom-width:5px;border-radius:20px;background:var(--card);text-align:center}
+.sitem.on{border-color:var(--t)}
+.sprev{width:100%;aspect-ratio:1.25;display:grid;place-items:center;border-radius:14px;background:var(--soft);overflow:hidden}
+.sprev svg,.sprev img{width:70%;height:auto;max-height:88%;display:block}
+.sprev img{border-radius:22%;width:58%}
+.pav svg{width:62%;border-radius:50%;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.sn{font-weight:900;font-size:15px;line-height:1.2}
+.sbtn{width:100%;min-height:40px;padding:6px 8px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
+.sbtn .coin{width:18px;height:18px}
+.sbtn.buy{background:var(--y);color:#4a3600;box-shadow:0 4px 0 var(--yd)}.sbtn.buy:active{transform:translateY(4px);box-shadow:none}
+.sbtn.use{background:var(--t);color:#fff;box-shadow:0 4px 0 var(--td)}
+.sbtn.act{background:var(--tl);color:var(--t);box-shadow:none;cursor:default}
+.sbtn.no{background:var(--soft);color:var(--mut);box-shadow:none}
+.bigprev{display:grid;place-items:center;margin:4px auto 12px;width:170px;max-width:60%;animation:bpop .5s cubic-bezier(.3,1.6,.5,1)}
+.bigprev svg,.bigprev img{width:100%;height:auto;display:block}.bigprev.pav svg{border-radius:50%}
+</style>
+  <div class="card wallet">
+    <span class="wav" id="shopAv"></span>
+    <div><div class="wl">Deine Coins</div><div class="wnum"><svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc21a" stroke="#e0a400" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#e0a400" stroke-width="1.6"/><path d="M12 8.6v6.8" stroke="#e0a400" stroke-width="2" stroke-linecap="round"/></svg><span id="coinBal">0</span></div></div>
+    <button class="ib" data-i="coins" aria-label="Info zu Coins">i</button>
+  </div>
+  <div class="seg seg4" id="shopSeg" role="group" aria-label="Kategorie"><button data-c="theme" aria-pressed="true">Themen</button><button data-c="can" aria-pressed="false">Dosen</button><button data-c="av" aria-pressed="false">Profilbild</button><button data-c="icon" aria-pressed="false">App-Icon</button></div>
+  <p class="small muted" id="shopHint" style="margin:0"></p>
+  <div class="sgrid" id="shopGrid"></div>
+</section>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--mut);background:none;min-height:56px;border:2px solid transparent;border-radius:14px;padding:4px}
+.nav button svg{width:26px;height:26px}
+.nav button[aria-current=page]{color:var(--t);background:var(--tl);border-color:transparent}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(30,40,50,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .box{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet label{display:block;font-weight:800;margin:14px 0 6px}
+.sheet input[type=time]{font:inherit;font-weight:900;font-size:26px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;width:100%;background:var(--card);color:var(--ink)}
+.durs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.durs button{border:2px solid var(--line);box-shadow:0 3px 0 var(--line);padding:8px 0;font-size:15px}
+.durs button[aria-pressed=true]{border-color:var(--t);background:var(--tl);color:var(--td);box-shadow:0 3px 0 var(--t)}
+.sheet .acts{display:grid;gap:10px;margin-top:18px}
+.del{color:var(--c);background:none;min-height:40px}
+</style>
+
+<div class="setp" id="planPanel" role="dialog" aria-modal="true" aria-labelledby="planT">
+  <div class="hd"><div class="wrap"><h2 id="planT">Dein Weg zum Stopp</h2><button class="cl" id="planClose" aria-label="Schliessen">×</button></div></div>
+  <div class="wrap">
+<style>
+.path{list-style:none;margin:18px 0 6px;padding:0}
+.path li{display:flex;align-items:center;gap:16px;margin:0 0 18px}
+.path li:nth-child(4n+2),.path li:nth-child(4n+4){padding-left:11%}.path li:nth-child(4n+3){padding-left:22%}
+.node{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:24px;background:var(--soft2);color:#a3adb6;box-shadow:0 5px 0 var(--pe)}
+.node.done{background:var(--t);color:#fff;box-shadow:0 5px 0 var(--td)}
+.node.cur{background:var(--y);color:#4a3600;box-shadow:0 5px 0 var(--yd);outline:4px solid #fff3c4;width:78px;height:78px}
+.node.goal{background:var(--tl);color:var(--td);box-shadow:0 5px 0 #bfe9e3}
+.path .tx strong{display:block;font-size:17px}.path .tx span{color:var(--mut);font-size:14px}
+.zones{position:relative;border-radius:24px;overflow:hidden;margin:16px 0 8px;padding:16px 10px 10px;border:2px solid rgba(0,0,0,.06)}
+.zart{position:absolute;left:0;top:0;z-index:0;display:block;pointer-events:none}
+.zones .path{position:relative;z-index:1;margin:0}
+.zones .path li{margin:0 0 46px}.zones .path li:last-child{margin-bottom:10px}
+.zones .path li.zlabel{margin:0 0 18px;min-height:64px;align-items:flex-start;padding-left:0!important}
+.ztitle{font-weight:900;font-size:14px;padding:5px 14px;border-radius:99px;box-shadow:0 3px 0 rgba(0,0,0,.18);margin-top:4px}
+.zones .path .tx{background:rgba(255,255,255,.92);padding:6px 12px;border-radius:14px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.zones .node:not(.done):not(.cur):not(.goal){background:#f4f6f8}
+:root[data-mode=dark] .zones .path .tx{background:rgba(26,42,49,.92)}
+:root[data-mode=dark] .zart{filter:brightness(.6) saturate(.9)}
+:root[data-mode=dark] .zones .node:not(.done):not(.cur):not(.goal){background:#22343c}
+.set{display:grid;gap:12px}
+.set label{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;align-items:center;gap:10px;font-weight:700}
+.set input{font:inherit;font-weight:800;font-size:16px;width:100%;padding:9px 10px;border:2px solid var(--line);border-radius:12px;text-align:right;background:var(--card);color:var(--ink)}
+.set h3{font-size:16px;margin-top:6px;color:var(--mut)}
+#planErr{color:var(--c);font-weight:800;margin:0}
+.how p{margin:0 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border:2px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+#inst{width:100%;margin-top:12px}
+</style>
+  <p class="muted" style="margin:16px 0 0">Jede Station ist eine Woche. Die Zahl zeigt, wie viele Beutel pro Tag erlaubt sind.</p>
+  <div class="zones" id="path"></div>
+  <div class="card" style="margin-top:6px"><p style="margin:0 0 10px">Plan, Darstellung und Daten findest du in den Einstellungen.</p><button class="btn2" id="planSetBtn" style="width:100%">Einstellungen öffnen</button></div>
+  </div>
+</div>
+<div class="setp" id="badgePanel" role="dialog" aria-modal="true" aria-labelledby="badgeT">
+  <div class="hd"><div class="wrap"><h2 id="badgeT">Abzeichen</h2><button class="cl" id="badgeClose" aria-label="Schliessen">×</button></div></div>
+  <div class="wrap"><p class="muted" id="bSummary" style="margin:16px 0 0"></p><div class="bgrid" id="bGrid"></div></div>
+</div>
+<div class="setp" id="setPanel" role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="hd"><div class="wrap"><h2 id="setT">Einstellungen</h2><button class="cl" id="setClose" aria-label="Schliessen">×</button></div></div>
+  <div class="wrap">
+  <div class="card" style="margin-top:16px"><h2>Sprache</h2><div class="seg seg4" id="langSeg" role="group" aria-label="Sprache" style="margin:0"><button data-l="de" aria-pressed="true">Deutsch</button><button data-l="en" aria-pressed="false">English</button><button data-l="fr" aria-pressed="false">Français</button><button data-l="it" aria-pressed="false">Italiano</button></div></div>
+  <div class="card" style="margin-top:14px"><h2>Darstellung</h2><div class="seg" id="themeSeg" role="group" aria-label="Darstellung" style="margin:0"><button data-m="light" aria-pressed="false">Hell</button><button data-m="dark" aria-pressed="false">Dunkel</button><button data-m="auto" aria-pressed="false">Automatisch</button></div><p class="small muted" style="margin:8px 0 0">«Automatisch» folgt der Einstellung deines Handys.</p></div>
+  <div class="card" style="margin-top:14px" id="settings">
+    <h2>Dein Plan</h2>
+    <div class="set">
+      <label for="sBase">Jetzt pro Tag (vor dem Plan)<input id="sBase" type="number" min="1" max="60" step="1" inputmode="numeric"></label>
+      <label for="sFirst">Start-Limit pro Tag<input id="sFirst" type="number" min="1" max="60" step="1" inputmode="numeric"></label>
+      <label for="sStart">Start des Plans<input id="sStart" type="date"></label>
+      <label for="sStop">Snusfrei ab<input id="sStop" type="date"></label>
+      <p id="planErr" hidden></p>
+      <p class="small muted" style="margin:0">Das Limit sinkt jede Woche gleichmässig, bis es in der letzten Woche bei 1 ist. Ab dem Stopp-Datum gilt 0.</p>
+      <h3>Dein Snus</h3>
+      <label for="sMg">Nikotin pro Beutel (mg)<input id="sMg" type="number" min="1" max="50" step="0.1" inputmode="decimal"></label>
+      <label for="sPrice">Preis pro Dose (CHF)<input id="sPrice" type="number" min="0" step="0.05" inputmode="decimal"></label>
+      <label for="sPer">Beutel pro Dose<input id="sPer" type="number" min="1" step="1" inputmode="numeric"></label>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Daten sichern</h2>
+    <p class="small muted" style="margin:0">Deine Daten liegen nur auf diesem Gerät. Sichere sie ab und zu, oder hol sie aus einer anderen Version des Zählers.</p>
+    <div class="two"><button class="btn2" id="exDl">Exportieren</button><button class="btn2" id="exCopy">Kopieren</button></div>
+    <div class="two"><button class="btn2" id="imFileBtn">Datei laden</button><button class="btn2" id="imPasteBtn">Einfügen</button></div>
+    <input type="file" id="imFile" accept="application/json,.json,.txt" hidden>
+    <div id="imBox" hidden><textarea id="imText" placeholder="Hier die kopierten Daten einfügen"></textarea><button class="btn" id="imGo" style="width:100%;margin-top:8px">Importieren</button></div>
+    <p class="small" id="dataMsg" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card how" style="margin-top:14px">
+    <h2>So rechnet die App</h2>
+    <p><strong>Gespart:</strong> Für jeden abgeschlossenen Tag seit Planstart: (Beutel vorher pro Tag − deine Beutel) × Preis pro Beutel. Der heutige Tag zählt ab Mitternacht.</p>
+    <p><strong>Nikotin in Beuteln:</strong> Anzahl × mg pro Beutel.</p>
+    <p><strong>Geschätzt aufgenommen:</strong> grobe Schätzung. Je länger ein Beutel drin ist, desto mehr Nikotin gibt er ab: etwa 14 % nach 5 Min, 32 % nach 15 Min, 41 % nach 25 Min. Echte Werte schwanken stark.</p>
+    <p class="small muted">Diese App ersetzt keine medizinische Beratung. Hilfe beim Aufhören in der Schweiz: Rauchstopplinie 0848 000 181.</p>
+    <p class="small muted" id="installHint" style="margin:0"></p>
+    <button class="btn" id="inst" hidden>Als App installieren</button>
+    <p class="small muted" style="margin:10px 0 0"><a href="datenschutz.html" style="color:var(--t)">Datenschutz</a> · Keine Konten, kein Tracking, alles bleibt auf deinem Gerät.</p>
+  </div>
+  </div>
+</div>
+<nav class="nav" aria-label="Bereiche"><div class="in">
+  <button data-t="heute" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heute</button>
+  <button data-t="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Statistik</button>
+  <button data-t="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>Shop</button>
+</div></nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="box">
+  <h2 id="shT">Snus eintragen</h2>
+  <label for="shTime">Wann genommen?</label>
+  <input type="time" id="shTime">
+  <label>Wie lange drin?</label>
+  <div class="durs" id="durs"></div>
+  <p class="small muted" id="shInfo" style="margin:10px 0 0"></p>
+  <div class="acts"><button class="btn" id="shSave">Speichern</button><button class="btn2" id="shCancel">Abbrechen</button><button class="del" id="shDel" hidden>Eintrag löschen</button></div>
+</div></div>
+
+<div class="sheet" id="info" role="dialog" aria-modal="true" aria-labelledby="infoT"><div class="box"><h2 id="infoT"></h2><div id="infoB"></div><div class="acts"><button class="btn" id="infoOk">Verstanden</button></div></div></div>
+
+<script>
+{
+const DURS=[5,10,15,20,25],LS='snus-zaehler-v2';
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],MO=['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'],MOL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fromKey=k=>{const[y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d)};
+const okKey=k=>/^\d{4}-\d{2}-\d{2}$/.test(k||'')&&!isNaN(fromKey(k));
+const mid=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((mid(a)-mid(b))/864e5);
+const hm=ts=>{const x=new Date(ts);return pad(x.getHours())+':'+pad(x.getMinutes())};
+const dm=d=>d.getDate()+'. '+MO[d.getMonth()];
+const chf=x=>'CHF '+x.toFixed(2);
+const T0=mid(new Date());
+const DEF={mg:10,price:5,per:20,base:10,dur:15,first:8,start:key(T0),stop:key(addDays(T0,56)),planSet:false};
+let S={days:{},set:{...DEF}},view=mid(new Date()),today=mid(new Date());
+
+function norm(o){
+  const days={};
+  for(const[k,v]of Object.entries((o&&o.days)||{})){
+    if(!okKey(k)||!v)continue;
+    const e=Array.isArray(v.e)?v.e:(Array.isArray(v.t)?v.t.map(ts=>({ts,d:15})):[]);
+    days[k]={e:e.filter(x=>x&&typeof x.ts==='number'&&isFinite(x.ts)).map(x=>({ts:x.ts,d:DURS.includes(x.d)?x.d:15})),r:Math.max(0,+v.r||0)};
+  }
+  const s={...DEF,...((o&&o.set)||{})};
+  for(const k of['mg','price','per','base','dur','first'])if(!(+s[k]>=0))s[k]=DEF[k];
+  if(!okKey(s.start))s.start=DEF.start;if(!okKey(s.stop)||diff(fromKey(s.stop),fromKey(s.start))<2)s.stop=key(addDays(fromKey(s.start),56));
+  return{days,set:s};
+}
+try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)S=norm(j)}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){$('#dataMsg').textContent='Speichern auf diesem Gerät ist gerade nicht möglich.'}}
+
+const set=()=>S.set;
+const START=()=>fromKey(set().start),STOP=()=>fromKey(set().stop);
+const nW=()=>Math.max(1,Math.ceil(diff(STOP(),START())/7));
+const step=i=>Math.max(1,Math.round(set().first*(nW()-i)/nW()));
+const limit=d=>{const i=diff(d,START());if(i<0)return set().base;if(diff(d,STOP())>=0)return 0;return step(Math.min(nW()-1,Math.floor(i/7)))};
+const week=d=>{const i=diff(d,START());if(i<0||diff(d,STOP())>=0)return 0;return Math.min(nW(),Math.floor(i/7)+1)};
+const dayOf=k=>S.days[k]||{e:[],r:0};
+const ents=d=>dayOf(key(d)).e;
+const cnt=d=>ents(d).length;
+const absorbed=dur=>set().mg*0.5*(1-Math.exp(-dur/15));
+const ppb=()=>set().price/Math.max(1,set().per);
+
+/* ---------- Heute ---------- */
+function drawCan(c,l){
+  const D=CANS.find(x=>x.id===eqv('can'))||CANS[0],C={...themeColors(),...(D.c||{})};
+  const N=Math.max(l,c),R=126,big=N<=14,w=big?24:14,h=big?40:28;let p='';
+  for(let i=0;i<N;i++){
+    const a=-90+i*360/N,x=160+R*Math.cos(a*Math.PI/180),y=158+R*Math.sin(a*Math.PI/180);
+    const st=i<Math.min(c,l)?`fill="${C.t}"`:i<l?`fill="${C.card}" stroke="${C.pe}" stroke-width="3"`:`fill="${C.c}"`;
+    p+=`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${w*0.4}" ${st} transform="rotate(${a+90} ${x} ${y})"/>`;
+  }
+  const free=l===0&&c===0;
+  $('#can').innerHTML=`<ellipse cx="160" cy="166" rx="152" ry="152" fill="${C.line}"/><circle cx="160" cy="158" r="152" fill="${C.card}" stroke="${C.line}" stroke-width="3"/>
+  <circle cx="160" cy="158" r="98" fill="${C.tl}"/>${D.deco||''}
+  ${free?`<circle cx="160" cy="158" r="128" fill="none" stroke="${C.t}" stroke-width="8" stroke-dasharray="2 14" stroke-linecap="round"/>`:p}
+  <text x="160" y="${free?168:166}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${free?34:78}" fill="${C.ink}">${free?'snusfrei':c}</text>
+  ${free?'':`<text x="160" y="198" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="18" fill="${C.mut}">von ${l}</text>`}`;
+}
+function renderToday(){
+  const k=key(view),d=dayOf(k),c=d.e.length,l=limit(view),isT=diff(view,today)===0,dd=diff(today,view);
+  $('#welcome').hidden=!!set().planSet;
+  $('#dlabel').textContent=(isT?'Heute':dd===1?'Gestern':WD[view.getDay()])+', '+dm(view);
+  $('#next').disabled=isT;
+  drawCan(c,l);
+  let s;
+  if(!isT)s=`${c} von ${l} an diesem Tag`+(c>l?` (${c-l} darüber)`:' ✓');
+  else if(l===0&&c===0)s='Snusfrei. Stark!';
+  else if(c<l)s=`Noch ${l-c} übrig heute`;
+  else if(c===l)s='Limit erreicht. Heute keinen mehr.';
+  else s=`${c-l} über dem Limit. Morgen weiter nach Plan.`;
+  $('#status').textContent=s;
+  const w=week(view);
+  $('#planline').textContent=w?`Woche ${w} von ${nW()} · Limit ${l} pro Tag`:diff(view,STOP())>=0?'Ziel: 0 pro Tag':`Plan startet am ${dm(START())}`;
+  $('#listTitle').textContent=isT?'Heute eingetragen':'Eingetragen am '+dm(view);
+  const list=d.e.slice().sort((a,b)=>a.ts-b.ts);
+  $('#entries').innerHTML=list.map(e=>`<li><button data-ts="${e.ts}"><span class="tm">${hm(e.ts)}</span><span><span class="chip">${e.d} Min</span></span><span class="ed">${set().mg} mg</span></button></li>`).join('')||'<li class="muted" style="padding:8px 0">Noch nichts eingetragen.</li>';
+  let sv=0,res=0;
+  for(let x=START();diff(x,today)<0;x=addDays(x,1))sv+=Math.max(0,set().base-cnt(x))*ppb();
+  for(const v of Object.values(S.days))res+=v.r||0;
+  let st=0;
+  if(diff(today,START())>=0&&cnt(today)<=limit(today))st++;
+  for(let x=addDays(today,-1);diff(x,START())>=0&&cnt(x)<=limit(x);x=addDays(x,-1))st++;
+  $('#saved').textContent=chf(sv);$('#pSaved').textContent='CHF '+sv.toFixed(sv<100?2:0);
+  $('#streak').textContent=st;$('#pStreak').textContent=st;$('#res').textContent=res;
+  const toStop=diff(STOP(),today);
+  $('#left').textContent=toStop>0?toStop:-toStop+1;$('#leftl').textContent=toStop>0?'Tage bis snusfrei':'Tage snusfrei';
+  renderActive();
+}
+function renderActive(){
+  const now=Date.now(),e=ents(today).filter(x=>x.ts<=now&&x.ts+x.d*6e4>now).sort((a,b)=>b.ts-a.ts)[0];
+  $('#active').hidden=!e;if(!e)return;
+  const end=e.ts+e.d*6e4;
+  $('#actTxt').textContent=`noch ${Math.ceil((end-now)/6e4)} Min · raus um ${hm(end)}`;
+  $('#actBar').style.width=Math.min(100,(now-e.ts)/(e.d*6e4)*100)+'%';
+}
+
+/* ---------- Eintrag-Fenster ---------- */
+let editTs=null,dur=15;
+function openSheet(ts){
+  editTs=ts??null;const e=editTs!=null?ents(view).find(x=>x.ts===editTs):null;
+  dur=e?e.d:set().dur;
+  $('#shT').textContent=e?'Eintrag ändern':'Snus eintragen';
+  $('#shTime').value=e?hm(e.ts):diff(view,today)===0?hm(Date.now()):'12:00';
+  $('#shDel').hidden=!e;
+  drawDurs();$('#sheet').classList.add('on');setTimeout(()=>$('#shSave').focus(),50);
+}
+function drawDurs(){
+  $('#durs').innerHTML=DURS.map(m=>`<button data-m="${m}" aria-pressed="${m===dur}">${m}</button>`).join('');
+  $('#shInfo').textContent=`${dur} Min · ca. ${absorbed(dur).toFixed(1)} mg aufgenommen (Schätzung) von ${set().mg} mg im Beutel`;
+}
+$('#durs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){dur=+b.dataset.m;drawDurs()}};
+const closeSheet=()=>$('#sheet').classList.remove('on');
+$('#shCancel').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#shSave').onclick=()=>{
+  const[h,m]=($('#shTime').value||'12:00').split(':').map(Number),ts=new Date(view.getFullYear(),view.getMonth(),view.getDate(),h||0,m||0,new Date().getSeconds()).getTime();
+  const wasNew=editTs==null;
+  change(view,d=>{if(!wasNew)d.e=d.e.filter(x=>x.ts!==editTs);let t=ts;while(d.e.some(x=>x.ts===t))t++;d.e.push({ts:t,d:dur})});
+  if(S.set.dur!==dur){S.set.dur=dur;save()}
+  closeSheet();
+  if(wasNew){const c=$('#can');c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),200)}
+};
+$('#shDel').onclick=()=>{change(view,d=>{d.e=d.e.filter(x=>x.ts!==editTs)});closeSheet()};
+
+/* ---------- Statistik ---------- */
+let range='w',anchor=mid(new Date());
+function period(){
+  if(range==='d')return{a:anchor,b:anchor,label:(diff(anchor,today)===0?'Heute':WD[anchor.getDay()])+', '+dm(anchor)+' '+anchor.getFullYear()};
+  if(range==='w'){const a=addDays(anchor,-((anchor.getDay()+6)%7)),b=addDays(a,6);return{a,b,label:`${dm(a)} – ${dm(b)}`}}
+  const a=new Date(anchor.getFullYear(),anchor.getMonth(),1),b=new Date(anchor.getFullYear(),anchor.getMonth()+1,0);return{a,b,label:MOL[a.getMonth()]+' '+a.getFullYear()};
+}
+const fmtMg=x=>x>=100?Math.round(x)+' mg':x.toFixed(1)+' mg';
+function cols(vals,o){
+  const top=Math.max(1,...vals.map(x=>Math.max(x.v,x.lim??0))),showV=vals.length<=12,max=top*(showV?1.2:1.05);
+  return `<div class="plot">${showV?'':`<span class="ymax">max ${o.fmt?o.fmt(top):top}</span>`}${vals.map(x=>`<div class="col" data-tip="${x.tip}" tabindex="0">${x.lim!=null?`<span class="lm" style="bottom:${x.lim/max*100}%"></span>`:''}${x.v>0?`<span class="f${x.over?' o':''}${o.n?' n':''}" style="height:${Math.max(2,x.v/max*100)}%"></span>${showV?`<span class="v" style="bottom:${x.v/max*100}%">${o.fmt?o.fmt(x.v).replace(' mg',''):x.v}</span>`:''}`:''}</div>`).join('')}</div><div class="xl">${vals.map(x=>`<span${x.today?' style="color:var(--ink);font-weight:900"':''}>${x.lab}</span>`).join('')}</div>`;
+}
+function renderStats(){
+  const P=period(),days=[];
+  for(let x=new Date(P.a);diff(x,P.b)<=0;x=addDays(x,1))days.push(x);
+  const past=days.filter(x=>diff(x,today)<=0);
+  $('#slabel').textContent=P.label;
+  $('#snext').disabled=diff(P.b,today)>=0;
+  const all=past.flatMap(x=>ents(x));
+  const n=all.length,mgIn=n*set().mg,mgAbs=all.reduce((s,e)=>s+absorbed(e.d),0),avgD=n?all.reduce((s,e)=>s+e.d,0)/n:0;
+  const inLim=past.filter(x=>cnt(x)<=limit(x)).length;
+  SV={n,days:past.length,mgIn,mgAbs,sumD:all.reduce((s,e)=>s+e.d,0),inLim,lim:limit(P.a),label:P.label};
+  let h=`<div class="kpis">
+   <div class="card kpi"><div class="num">${n}</div><div class="l">Beutel</div><button class="ib" data-i="n" aria-label="Info zu Beutel">i</button></div>
+   ${range==='d'?`<div class="card kpi"><div class="num">${limit(P.a)}</div><div class="l">Limit an dem Tag</div><button class="ib" data-i="lim" aria-label="Info zu Limit">i</button></div>`:`<div class="card kpi"><div class="num">${past.length?(n/past.length).toFixed(1):'0'}</div><div class="l">Ø Beutel pro Tag</div><button class="ib" data-i="avg" aria-label="Info zu Durchschnitt">i</button></div>`}
+   <div class="card kpi"><div class="num">${fmtMg(mgIn)}</div><div class="l">Nikotin in Beuteln</div><button class="ib" data-i="mgIn" aria-label="Info zu Nikotin in Beuteln">i</button></div>
+   <div class="card kpi"><div class="num" style="color:var(--b)">${fmtMg(mgAbs)}</div><div class="l">geschätzt aufgenommen</div><button class="ib" data-i="mgAbs" aria-label="Info zu aufgenommenem Nikotin">i</button></div>
+   <div class="card kpi"><div class="num">${avgD?Math.round(avgD)+' Min':'–'}</div><div class="l">Ø Dauer im Mund</div><button class="ib" data-i="dur" aria-label="Info zu Dauer">i</button></div>
+   <div class="card kpi"><div class="num">${range==='d'?chf(n*ppb()):inLim+' / '+past.length}</div><div class="l">${range==='d'?'ausgegeben':'Tage im Limit'}</div><button class="ib" data-i="${range==='d'?'spent':'inLim'}" aria-label="Info">i</button></div>
+  </div>`;
+  if(!n){$('#stats').innerHTML=h+'<div class="card empty">Für diesen Zeitraum ist noch nichts eingetragen.</div>';return}
+  const hrs=Array(24).fill(0);all.forEach(e=>hrs[new Date(e.ts).getHours()]++);
+  const per=range==='d'?1:Math.max(1,past.length);
+  const hv=hrs.map((v,i)=>({v:range==='d'?v:+(v/per).toFixed(2),lab:i%6===0?i+'h':'',tip:`${pad(i)}–${pad((i+1)%24)} Uhr: ${range==='d'?v+' Beutel':(v/per).toFixed(1)+' Ø pro Tag ('+v+' total)'}`}));
+  const firsts=past.map(x=>ents(x).map(e=>e.ts)).filter(a=>a.length);
+  const avgClock=arr=>{if(!arr.length)return'–';const m=arr.reduce((s,t)=>{const d=new Date(t);return s+d.getHours()*60+d.getMinutes()},0)/arr.length;return pad(Math.floor(m/60))+':'+pad(Math.round(m%60)%60)};
+  const peak=hrs.indexOf(Math.max(...hrs));
+  const lab=x=>range==='w'?WD[x.getDay()]:([1,5,10,15,20,25,30].includes(x.getDate())?x.getDate():'');
+  let daily='';
+  if(range!=='d'){
+    const dv=days.map(x=>{const c=cnt(x),l=limit(x),fut=diff(x,today)>0;return{v:fut?0:c,lim:fut?null:l,over:c>l,today:diff(x,today)===0,lab:lab(x),tip:`${WD[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.: ${fut?'noch offen':c+' von '+l+(c>l?' (über Limit)':'')}`}});
+    const nv=days.map(x=>{const fut=diff(x,today)>0,a=fut?0:ents(x).reduce((s,e)=>s+absorbed(e.d),0);return{v:+a.toFixed(1),lab:lab(x),today:diff(x,today)===0,tip:`${WD[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.: ${fut?'noch offen':'ca. '+a.toFixed(1)+' mg aufgenommen'}`}});
+    daily=`<div class="card chart"><h2>Beutel pro Tag</h2><p class="sub">Ziel: unter dem Strich bleiben</p>${cols(dv,{})}<div class="legend"><span><i style="background:var(--t)"></i>im Limit</span><span><i style="background:var(--c)"></i>über Limit</span><span><i style="background:var(--ink);opacity:.55;height:3px"></i>Tageslimit</span></div></div>
+    <div class="card chart"><h2>Nikotin pro Tag</h2><p class="sub">Geschätzt aufgenommen, in mg</p>${cols(nv,{n:1,fmt:fmtMg})}</div>`;
+  }
+  const durC=DURS.map(m=>all.filter(e=>e.d===m).length),dmax=Math.max(1,...durC);
+  h+=daily+`<div class="card chart"><h2>Wann du snust</h2><p class="sub">${range==='d'?'Beutel pro Stunde':'Ø Beutel pro Stunde und Tag'}</p>${cols(hv,{})}
+   <div class="insight"><span class="chip">Ø erster: ${avgClock(firsts.map(a=>Math.min(...a)))}</span><span class="chip">Ø letzter: ${avgClock(firsts.map(a=>Math.max(...a)))}</span><span class="chip">Meiste: ${pad(peak)}–${pad((peak+1)%24)} Uhr</span></div></div>
+   <div class="card chart"><h2>Wie lange drin</h2>${DURS.map((m,i)=>`<div class="hrow"><span>${m} Min</span><span class="tr"><i style="width:${durC[i]/dmax*100}%"></i></span><span class="n">${durC[i]} · ${Math.round(durC[i]/n*100)}%</span></div>`).join('')}</div>`;
+  if(range!=='d')h+=`<details><summary>Als Tabelle anzeigen</summary><table><thead><tr><th>Tag</th><th class="r">Beutel</th><th class="r">Limit</th><th class="r">mg aufg.</th></tr></thead><tbody>${past.map(x=>`<tr><td>${WD[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}.</td><td class="r">${cnt(x)}</td><td class="r">${limit(x)}</td><td class="r">${ents(x).reduce((s,e)=>s+absorbed(e.d),0).toFixed(1)}</td></tr>`).join('')}</tbody></table></details>`;
+  $('#stats').innerHTML=h;
+}
+document.querySelectorAll('.seg button[data-r]').forEach(b=>b.onclick=()=>{range=b.dataset.r;document.querySelectorAll('.seg button[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderStats()});
+const shift=dir=>{anchor=range==='d'?addDays(anchor,dir):range==='w'?addDays(anchor,7*dir):new Date(anchor.getFullYear(),anchor.getMonth()+dir,1);if(diff(anchor,today)>0)anchor=new Date(today);renderStats()};
+$('#sprev').onclick=()=>shift(-1);$('#snext').onclick=()=>shift(1);
+const tip=$('#tip');
+const showTip=el=>{const r=el.getBoundingClientRect();tip.textContent=el.dataset.tip;tip.style.left=Math.min(innerWidth-80,Math.max(80,r.left+r.width/2))+'px';tip.style.top=(r.top+r.height*0.35)+'px';tip.style.display='block'};
+$('#stats').addEventListener('pointerover',e=>{const c=e.target.closest('[data-tip]');if(c)showTip(c)});
+$('#stats').addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]'))tip.style.display='none'});
+$('#stats').addEventListener('focusin',e=>{const c=e.target.closest('[data-tip]');if(c)showTip(c)});
+$('#stats').addEventListener('focusout',()=>tip.style.display='none');
+addEventListener('scroll',()=>tip.style.display='none',{passive:true});
+
+/* ---------- Plan ---------- */
+function renderPlan(){
+  const cw=week(today),N=nW();let h='';
+  for(let i=0;i<N;i++){const n=step(i),a=addDays(START(),i*7),b=i===N-1?addDays(STOP(),-1):addDays(a,6),done=diff(today,b)>0,cur=cw===i+1;
+    h+=`<li><span class="node${done?' done':cur?' cur':''}">${done?'✓':n}</span><span class="tx"><strong>Woche ${i+1}${cur?' · jetzt':''}</strong><span>${dm(a)} – ${dm(b)} · ${n} pro Tag</span></span></li>`}
+  const fin=diff(today,STOP())>=0;
+  h+=`<li><span class="node goal${fin?' cur':''}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a3 3 0 0 0 4 3M19 5h2v1a3 3 0 0 1-4 3M12 13v4M8 21h8M9 17h6"/></svg></span><span class="tx"><strong>Snusfrei!</strong><span>ab ${dm(STOP())} · 0 pro Tag · ca. CHF ${Math.round(set().base*ppb()*30.4)} pro Monat gespart</span></span></li>`;
+  $('#path').innerHTML=h;zonePath();
+  const s=set();$('#sBase').value=s.base;$('#sFirst').value=s.first;$('#sStart').value=s.start;$('#sStop').value=s.stop;$('#sMg').value=s.mg;$('#sPrice').value=s.price;$('#sPer').value=s.per;
+}
+const err=t=>{$('#planErr').hidden=!t;$('#planErr').textContent=t||''};
+[['sMg','mg'],['sPrice','price'],['sPer','per'],['sBase','base'],['sFirst','first']].forEach(([id,k])=>{$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(v>=(k==='price'?0:1)){S.set[k]=k==='mg'||k==='price'?v:Math.round(v);S.set.planSet=true;save();err('');renderAll()}else{e.target.value=set()[k];err('Bitte eine gültige Zahl eingeben.')}}});
+[['sStart','start'],['sStop','stop']].forEach(([id,k])=>{$('#'+id).onchange=e=>{const v=e.target.value,s={...S.set,[k]:v};
+  if(!okKey(v)){e.target.value=set()[k];return err('Bitte ein Datum wählen.')}
+  if(diff(fromKey(s.stop),fromKey(s.start))<7){e.target.value=set()[k];return err('Zwischen Start und Stopp sollte mindestens eine Woche liegen.')}
+  S.set=s;S.set.planSet=true;save();err('');renderAll()}});
+
+/* ---------- Daten sichern ---------- */
+const msg=t=>$('#dataMsg').textContent=t;
+const dump=()=>JSON.stringify({app:'snus-zaehler',v:2,exported:new Date().toISOString(),days:S.days,set:S.set});
+$('#exDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='snus-zaehler-'+key(today)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg('Datei gespeichert.')};
+$('#exCopy').onclick=()=>{navigator.clipboard.writeText(dump()).then(()=>msg('In die Zwischenablage kopiert.'),()=>{$('#imBox').hidden=false;$('#imText').value=dump();$('#imText').select();msg('Kopieren ging nicht automatisch: Text oben markieren und kopieren.')})};
+$('#imFileBtn').onclick=()=>$('#imFile').click();
+$('#imFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(doImport);e.target.value=''};
+$('#imPasteBtn').onclick=()=>{$('#imBox').hidden=false;$('#imText').value='';$('#imText').focus()};
+$('#imGo').onclick=()=>doImport($('#imText').value);
+function doImport(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){return msg('Das sind keine gültigen Zähler-Daten.')}
+  if(!o||typeof o!=='object'||!o.days)return msg('Das sind keine gültigen Zähler-Daten.');
+  const R=norm(o),m={...S.days};let added=0;
+  for(const[k,v]of Object.entries(R.days)){const cur=m[k]||{e:[],r:0},seen=new Map(cur.e.map(x=>[x.ts,x]));v.e.forEach(x=>{if(!seen.has(x.ts)){seen.set(x.ts,x);added++}});m[k]={e:[...seen.values()],r:Math.max(cur.r,v.r)}}
+  S={days:m,set:o.set?{...R.set,planSet:true}:S.set};save();renderAll();$('#imBox').hidden=true;
+  msg(`Import fertig: ${added} Einträge übernommen${o.set?', Plan und Einstellungen übernommen':''}.`);
+}
+
+/* ---------- Tabs ---------- */
+function go(t){
+  document.querySelectorAll('.nav button').forEach(x=>{if(x.dataset.t===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
+  tip.style.display='none';scrollTo(0,0);
+  if(t==='stats')renderStats();
+  if(t==='shop')renderShop();
+}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#wOk').onclick=()=>{S.set.planSet=true;save();renderToday()};
+
+function change(d0,fn){const k=key(d0),d=dayOf(k),n={e:d.e.map(x=>({...x})),r:d.r||0};fn(n);S.days[k]=n;save();renderAll()}
+function renderAll(){syncLang();applyTheme();renderToday();if($('#t-stats').classList.contains('on'))renderStats();renderPlan();renderBadges();renderShop()}
+
+$('#addBtn').onclick=()=>openSheet(null);
+$('#entries').onclick=e=>{const b=e.target.closest('[data-ts]');if(b)openSheet(+b.dataset.ts)};
+$('#prev').onclick=()=>{view=addDays(view,-1);renderToday()};
+$('#next').onclick=()=>{if(diff(view,today)<0){view=addDays(view,1);renderToday()}};
+$('#resist').onclick=()=>change(today,d=>{d.r++});
+$('#resMinus').onclick=()=>{const k=Object.keys(S.days).filter(k=>(S.days[k].r||0)>0).sort().pop();if(!k)return;change(fromKey(k),x=>{x.r=Math.max(0,x.r-1)})};
+
+/* ---------- Einstellungen (Zahnrad) ---------- */
+const lockBody=()=>{document.body.style.overflow=document.querySelector('.setp.on')?'hidden':''};
+const openPanel=id=>{const s=$(id);s.classList.add('on');s.scrollTop=0;renderPlan();lockBody();setTimeout(()=>s.querySelector('.cl').focus(),50)};
+const closePanel=id=>{$(id).classList.remove('on');lockBody()};
+const openSet=()=>openPanel('#setPanel'),closeSet=()=>closePanel('#setPanel');
+$('#planBtn').onclick=()=>openPanel('#planPanel');$('#planClose').onclick=()=>closePanel('#planPanel');
+$('#gearBtn').onclick=openSet;$('#setClose').onclick=closeSet;$('#planSetBtn').onclick=openSet;
+if($('#wSet'))$('#wSet').onclick=openSet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#info').classList.contains('on')&&!$('#sheet').classList.contains('on')){const top=['#setPanel','#badgePanel','#planPanel'].find(id=>$(id).classList.contains('on'));if(top)closePanel(top)}},true);
+
+/* ---------- Hell / Dunkel ---------- */
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){
+  const m=(S.set&&S.set.theme)||'auto',d=m==='dark'||(m==='auto'&&mq.matches);
+  document.documentElement.setAttribute('data-mode',d?'dark':'light');
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=d?'#131f24':'#ffffff';
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  applyAccent(d);
+}
+function themeColors(){const g=getComputedStyle(document.documentElement),v=n=>g.getPropertyValue(n).trim();return{card:v('--card'),pe:v('--pe'),line:v('--line'),tl:v('--tl'),ink:v('--ink'),mut:v('--mut'),t:v('--t'),c:v('--c')}}
+if(mq.addEventListener)mq.addEventListener('change',()=>{applyTheme();renderAll()});
+$('#themeSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.set.theme=b.dataset.m;save();applyTheme();renderAll()};
+
+/* ---------- Plan-Landschaften ---------- */
+const ZONES=[
+ {n:'Dschungel',pill:'#2e8b3e',ink:'#fff',sky:['#e4f7d8','#c2e8ae']},
+ {n:'Wüste',pill:'#c97d12',ink:'#fff',sky:['#fff3d2','#f8d38a']},
+ {n:'Küste',pill:'#1c88c4',ink:'#fff',sky:['#c8ecfc','#86cdee']},
+ {n:'Schneeberge',pill:'#4f75a0',ink:'#fff',sky:['#f2f8ff','#d6e6f6']},
+ {n:'Gipfel',pill:'#ffc21a',ink:'#4a3600',sky:['#3a3f8c','#272b66']}];
+let zSeed=1;const zr=()=>{zSeed=(zSeed*16807)%2147483647;return(zSeed-1)/2147483646};
+const tf=(x,y,s,r)=>`transform="translate(${x.toFixed(1)} ${y.toFixed(1)})${r?` rotate(${r.toFixed(1)})`:''}${s&&s!==1?` scale(${s.toFixed(2)})`:''}"`;
+/* --- Tiere (je ca. 64 x 56, Ursprung oben links) --- */
+const AN={
+ monkey:`<path d="M30 -30V16" stroke="#4f9c43" stroke-width="3"/><path d="M30 16Q22 26 23 36" stroke="#6e4220" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M33 58q15 5 11-10q-3-7-8-2" stroke="#6e4220" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="25" cy="49" rx="11" ry="13" fill="#8b5a2b"/><ellipse cx="25" cy="52" rx="6" ry="8" fill="#c99566"/><path d="M19 60v8M31 60v8" stroke="#6e4220" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="32" r="4.5" fill="#8b5a2b"/><circle cx="34" cy="32" r="4.5" fill="#8b5a2b"/><circle cx="14" cy="32" r="2.2" fill="#e8bf92"/><circle cx="34" cy="32" r="2.2" fill="#e8bf92"/><circle cx="24" cy="34" r="10" fill="#8b5a2b"/><ellipse cx="24" cy="37" rx="7.5" ry="6.5" fill="#e8bf92"/><circle cx="21" cy="34.5" r="1.4" fill="#222"/><circle cx="27" cy="34.5" r="1.4" fill="#222"/><path d="M21 40q3 2 6 0" stroke="#5a3415" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
+ toucan:`<path d="M-4 48H56" stroke="#7a5233" stroke-width="4.5" stroke-linecap="round"/><path d="M40 48l8-8M44 44l6 2" stroke="#7a5233" stroke-width="3" stroke-linecap="round"/><path d="M17 42L12 54L22 51Z" fill="#1f1f24"/><ellipse cx="21" cy="31" rx="10" ry="15" fill="#1f1f24"/><ellipse cx="24" cy="27" rx="6.5" ry="8" fill="#fff4c2"/><ellipse cx="23" cy="36" rx="5" ry="3" fill="#e63946"/><circle cx="23" cy="16" r="8.5" fill="#1f1f24"/><path d="M28 11Q50 8 53 17Q42 23 28 20Z" fill="#ff9f1c"/><path d="M45 13Q53 14 53 17Q48 19 44 19Z" fill="#e63946"/><path d="M29 15.5Q42 15 52 16.5" stroke="#d9800f" stroke-width="1" fill="none"/><circle cx="25" cy="14" r="3.4" fill="#4cc9f0"/><circle cx="25.5" cy="14" r="1.5" fill="#111"/><path d="M19 45v3M24 45v3" stroke="#ff9f1c" stroke-width="2.2" stroke-linecap="round"/>`,
+ parrot:`<path d="M14 30L-8 42L14 34Z" fill="#1d6fdc"/><path d="M12 31L-4 46L16 34Z" fill="#ffd23f"/><path d="M10 30Q20 18 36 19Q47 21 49 28Q37 35 22 35Z" fill="#e63946"/><path d="M26 25Q22 2 38 -4Q37 12 33 25Z" fill="#1d6fdc"/><path d="M28 25Q28 10 36 5Q34 15 32 25Z" fill="#ffd23f"/><circle cx="45" cy="23" r="6.5" fill="#e63946"/><path d="M49 20q7 1 6 7q-4-1-6-3Z" fill="#f3f3f3"/><path d="M50 25q4 0 5 2" stroke="#333" stroke-width="1" fill="none"/><circle cx="45" cy="21.5" r="2.4" fill="#fff"/><circle cx="45.5" cy="21.5" r="1.2" fill="#111"/>`,
+ frog:`<ellipse cx="26" cy="44" rx="28" ry="9" fill="#2f8a3c"/><path d="M26 44L52 40" stroke="#4fae55" stroke-width="1.5"/><path d="M12 38q-8 5-3 8M40 38q8 5 3 8" stroke="#43a047" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="33" rx="13" ry="10" fill="#5cc85c"/><ellipse cx="26" cy="36" rx="8" ry="5" fill="#b9eaa0"/><circle cx="19" cy="23" r="5.5" fill="#5cc85c"/><circle cx="33" cy="23" r="5.5" fill="#5cc85c"/><circle cx="19" cy="23" r="3" fill="#fff"/><circle cx="33" cy="23" r="3" fill="#fff"/><circle cx="19.6" cy="23.5" r="1.5" fill="#111"/><circle cx="33.6" cy="23.5" r="1.5" fill="#111"/><path d="M20 31q6 4 12 0" stroke="#2e7d32" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="30" r="1.6" fill="#ff8fab" opacity=".7"/><circle cx="36" cy="30" r="1.6" fill="#ff8fab" opacity=".7"/>`,
+ butterfly:`<path d="M12 12Q0 -2 2 12Q3 20 12 15Z" fill="#ff7aa8"/><path d="M12 12Q24 -2 22 12Q21 20 12 15Z" fill="#ff7aa8"/><path d="M12 15Q3 18 5 26Q10 26 12 17Z" fill="#a66cff"/><path d="M12 15Q21 18 19 26Q14 26 12 17Z" fill="#a66cff"/><circle cx="6" cy="9" r="2" fill="#fff" opacity=".8"/><circle cx="18" cy="9" r="2" fill="#fff" opacity=".8"/><path d="M12 9V22" stroke="#3a2a40" stroke-width="2" stroke-linecap="round"/><path d="M12 9q-2-5-4-6M12 9q2-5 4-6" stroke="#3a2a40" stroke-width="1" fill="none"/>`,
+ camel:`<path d="M11 31Q15 14 25 22Q31 9 39 22Q45 20 47 27V35Q45 39 41 39H15Q8 37 11 31Z" fill="#d6a15c"/><path d="M45 29Q53 23 53 13Q53 6 59 6Q66 8 64 13L57 15Q57 25 49 33Z" fill="#d6a15c"/><path d="M58 6q-1-3 2-3" stroke="#b8833f" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M25 23Q31 27 38 23L38 31H25Z" fill="#e63946"/><path d="M25 26H38M25 29H38" stroke="#ffd23f" stroke-width="1.2"/><path d="M17 39V56M23 39V55M37 39V56M43 39V55" stroke="#c48f4c" stroke-width="4" stroke-linecap="round"/><path d="M11 31q-5 6-3 11" stroke="#a8743c" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="60" cy="10" r="1.3" fill="#222"/><path d="M63 14l-2 1" stroke="#7a5230" stroke-width="1.2"/>`,
+ lizard:`<path d="M2 26Q12 30 22 26Q34 21 46 24Q54 25 60 22Q55 30 46 29Q34 28 22 32Q10 34 2 26Z" fill="#7cae4a"/><path d="M14 27l-5 8M16 29l3 8M38 26l-3 8M40 26l5 7" stroke="#6a9a3c" stroke-width="2.5" stroke-linecap="round"/><path d="M2 26Q-8 22 -16 26" stroke="#7cae4a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="56" cy="24" r="1.3" fill="#222"/><g fill="#5a8a2c"><circle cx="24" cy="28" r="1.5"/><circle cx="32" cy="26" r="1.5"/><circle cx="40" cy="26.5" r="1.3"/></g><path d="M0 34H64" stroke="#d9a35a" stroke-width="3" stroke-linecap="round" opacity=".6"/>`,
+ eagle:`<path d="M32 20Q20 6 0 10Q14 14 18 22Q8 22 2 28Q18 26 26 26Z" fill="#6b4a2b"/><path d="M32 20Q44 6 64 10Q50 14 46 22Q56 22 62 28Q46 26 38 26Z" fill="#6b4a2b"/><ellipse cx="32" cy="24" rx="6" ry="9" fill="#5a3c22"/><circle cx="32" cy="15" r="4.5" fill="#fff"/><path d="M32 17l2 3-3-1Z" fill="#ffb703"/><path d="M28 32l4 6 4-6Z" fill="#5a3c22"/>`,
+ scorpion:`<path d="M14 36Q10 20 22 12Q30 8 32 16" stroke="#8a4b20" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 14l4 4-5 1Z" fill="#5a2f12"/><ellipse cx="20" cy="40" rx="10" ry="5" fill="#a65a26"/><path d="M28 40q8-4 12 0M28 42q8 2 12 6" stroke="#8a4b20" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M12 42l-4 4M16 44l-2 5M22 45l0 5M26 44l2 5" stroke="#8a4b20" stroke-width="1.8" stroke-linecap="round"/>`,
+ dolphin:`<g opacity=".7" fill="#fff"><circle cx="6" cy="50" r="3"/><circle cx="14" cy="54" r="2"/><circle cx="62" cy="48" r="2.5"/></g><path d="M2 46Q12 8 46 9Q55 10 62 16Q54 16 52 18Q58 29 52 35Q47 25 39 23Q22 25 12 46Z" fill="#5f8fb8"/><path d="M14 40Q24 23 40 23Q30 27 22 36Z" fill="#dbe9f5"/><path d="M30 11Q34 0 42 0Q38 6 38 10Z" fill="#4a7aa2"/><path d="M4 46L-6 42L2 52L8 48Z" fill="#4a7aa2"/><circle cx="52" cy="14" r="1.4" fill="#123"/><path d="M58 17q2 1 4 0" stroke="#3a5f80" stroke-width="1" fill="none"/>`,
+ turtle:`<path d="M10 22q-10-8-12 2q6 2 12 0M44 22q10-8 12 2q-6 2-12 0M14 36q-8 8 0 10q4-4 6-8M40 36q8 8 0 10q-4-4-6-8" fill="#7cc576"/><ellipse cx="27" cy="29" rx="18" ry="13" fill="#3e8e5a"/><path d="M27 18l7 5-3 8h-8l-3-8zM15 26l5-3 3 8-4 5-5-4zM39 26l-5-3-3 8 4 5 5-4z" fill="#5fae6f" stroke="#2d6b43" stroke-width="1"/><ellipse cx="52" cy="28" rx="7" ry="5.5" fill="#7cc576"/><circle cx="55" cy="26.5" r="1.3" fill="#123"/>`,
+ crab:`<path d="M10 30l-8-6M12 34l-9 2M44 30l8-6M42 34l9 2M14 38l-6 6M40 38l6 6" stroke="#d6452e" stroke-width="2.5" stroke-linecap="round"/><path d="M10 22q-10-4-8-14q4 6 10 4q-6-6-2-10q6 8 4 18Z" fill="#ff5a3c"/><path d="M44 22q10-4 8-14q-4 6-10 4q6-6 2-10q-6 8-4 18Z" fill="#ff5a3c"/><ellipse cx="27" cy="32" rx="16" ry="10" fill="#ff5a3c"/><path d="M22 24v-6M32 24v-6" stroke="#d6452e" stroke-width="2"/><circle cx="22" cy="17" r="3" fill="#fff"/><circle cx="32" cy="17" r="3" fill="#fff"/><circle cx="22" cy="17" r="1.5" fill="#111"/><circle cx="32" cy="17" r="1.5" fill="#111"/><path d="M23 35q4 3 8 0" stroke="#a8301c" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
+ starfish:`<path d="M16 0L20 11L32 11L22 18L26 30L16 23L6 30L10 18L0 11L12 11Z" fill="#ff9f43" stroke="#e67e22" stroke-width="1.5" stroke-linejoin="round"/><g fill="#ffd3a0"><circle cx="16" cy="9" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="22" cy="14" r="1.1"/><circle cx="10" cy="14" r="1.1"/></g>`,
+ fish:`<path d="M4 12Q16 0 30 12Q16 24 4 12Z" fill="#ffb703"/><path d="M4 12L-6 4V20Z" fill="#fb8500"/><path d="M14 6v12M20 5v14" stroke="#fff" stroke-width="2.5" opacity=".8"/><circle cx="25" cy="11" r="1.4" fill="#123"/>`,
+ gull:`<path d="M0 14Q10 2 22 12Q34 2 44 14Q34 8 22 16Q10 8 0 14Z" fill="#fff" stroke="#9aa9b6" stroke-width="1.5"/><path d="M20 14h6" stroke="#ffb703" stroke-width="2.5" stroke-linecap="round"/>`,
+ ibex:`<path d="M0 48Q10 40 30 43Q50 40 66 48L62 58H4Z" fill="#8a96a3"/><path d="M6 46Q30 39 60 46" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M18 34V46M24 34V46M40 34V46M46 34V46" stroke="#7d6247" stroke-width="3.5" stroke-linecap="round"/><path d="M12 28Q14 20 26 20H42Q50 20 50 28Q50 34 44 34H16Q12 34 12 28Z" fill="#9c7b5a"/><path d="M18 32Q30 36 42 32" stroke="#d9c4a8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M42 22Q46 12 52 10Q58 10 58 14L56 18Q52 18 50 26Z" fill="#9c7b5a"/><path d="M52 10Q49 -6 36 -4Q45 0 47 11" fill="none" stroke="#6b5640" stroke-width="3.8" stroke-linecap="round"/><path d="M42 -2l2 3M45 0l2 2" stroke="#6b5640" stroke-width="1.5"/><path d="M57 16l-1 6" stroke="#6b5640" stroke-width="2" stroke-linecap="round"/><circle cx="54" cy="13" r="1.2" fill="#222"/><path d="M12 28l-3-2" stroke="#7d6247" stroke-width="2.5" stroke-linecap="round"/>`,
+ marmot:`<path d="M-6 52Q20 44 46 52V58H-6Z" fill="#fff"/><ellipse cx="20" cy="34" rx="12" ry="16" fill="#a47148"/><ellipse cx="21" cy="37" rx="7" ry="11" fill="#dcb88e"/><path d="M14 30q-4 6 0 8M26 30q4 6 0 8" stroke="#8a5a34" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="20" cy="16" r="9" fill="#a47148"/><circle cx="13" cy="10" r="2.6" fill="#8a5a34"/><circle cx="27" cy="10" r="2.6" fill="#8a5a34"/><ellipse cx="20" cy="20" rx="5" ry="3.6" fill="#dcb88e"/><circle cx="16.5" cy="15" r="1.4" fill="#222"/><circle cx="23.5" cy="15" r="1.4" fill="#222"/><ellipse cx="20" cy="18.5" rx="1.6" ry="1.1" fill="#3a2414"/><path d="M19 22h2" stroke="#fff" stroke-width="1.6"/>`,
+ hare:`<ellipse cx="26" cy="38" rx="16" ry="11" fill="#fff" stroke="#c9d6e3" stroke-width="1.5"/><circle cx="12" cy="40" r="5" fill="#fff" stroke="#c9d6e3" stroke-width="1.5"/><circle cx="40" cy="28" r="8" fill="#fff" stroke="#c9d6e3" stroke-width="1.5"/><path d="M38 21Q34 6 38 2Q42 8 41 21M43 21Q46 6 50 4Q50 12 45 22" fill="#fff" stroke="#c9d6e3" stroke-width="1.5"/><path d="M39 8l1 9M47 9l-2 8" stroke="#ffc6d3" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="27" r="1.3" fill="#222"/><circle cx="47.5" cy="30" r="1.2" fill="#ff8fab"/>`,
+ owl:`<path d="M-4 52Q20 44 50 52V58H-4Z" fill="#4a4f9a"/><ellipse cx="22" cy="32" rx="14" ry="17" fill="#8b6b4a"/><ellipse cx="22" cy="36" rx="9" ry="11" fill="#d9c09a"/><path d="M14 33l3 3M22 35l0 4M28 33l-3 3M18 41l2 2M26 41l-2 2" stroke="#a88a62" stroke-width="1.3" stroke-linecap="round"/><path d="M10 18L12 10L18 16M34 18L32 10L26 16" fill="#8b6b4a"/><circle cx="16" cy="22" r="6" fill="#fff"/><circle cx="28" cy="22" r="6" fill="#fff"/><circle cx="16" cy="22" r="3.4" fill="#ffb703"/><circle cx="28" cy="22" r="3.4" fill="#ffb703"/><circle cx="16" cy="22" r="1.8" fill="#111"/><circle cx="28" cy="22" r="1.8" fill="#111"/><path d="M20 27l2 4 2-4Z" fill="#e09100"/><path d="M16 48v3M20 48v3M24 48v3M28 48v3" stroke="#e09100" stroke-width="2" stroke-linecap="round"/>`};
+/* --- Pflanzen und Gelände --- */
+const leaf=(x,y,r,s,c)=>`<g ${tf(x,y,s,r)}><path d="M0 0Q26-24 60-6Q34 12 0 0Z" fill="${c}"/><path d="M0 0Q30-8 58-6" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none"/><path d="M18-4l8-6M30-6l8-6M22-2l8 5M36-4l8 5" stroke="#fff" stroke-opacity=".22" stroke-width="1.6"/></g>`;
+const cactus=(x,y,s)=>`<g ${tf(x,y,s)}><path d="M14 64V8" stroke="#4f9d4c" stroke-width="16" stroke-linecap="round"/><path d="M14 40H4Q-2 40-2 34V22M14 30H24Q30 30 30 24V14" stroke="#4f9d4c" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M11 12V60M17 12V60" stroke="#3d8a3b" stroke-width="1.4"/><circle cx="14" cy="2" r="4" fill="#ff7aa8"/></g>`;
+const pine=(x,y,s)=>`<g ${tf(x,y,s)}><rect x="13" y="50" width="6" height="12" fill="#7a5233"/><polygon points="16,0 32,24 0,24" fill="#3d7a59"/><polygon points="16,12 36,40 -4,40" fill="#356e50"/><polygon points="16,26 40,54 -8,54" fill="#2f6447"/><path d="M16 0l6 9H10zM8 24l6-3 6 3 6-3 6 3M4 40l8-3 8 3 8-3 8 3" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
+const palm=(x,y,s,flip)=>`<g ${tf(x,y,s)}${flip?' transform-origin="0 0"':''}><path d="M0 70Q-4 36 10 4" stroke="#9a6a3a" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-2 50h6M-2 36h7M1 22h7" stroke="#7a5230" stroke-width="2"/><g fill="#3f9b47"><path d="M10 4Q-20-12-34 6Q-10 -2 10 8Z"/><path d="M10 4Q38-14 54 4Q30-2 10 8Z"/><path d="M10 4Q-6-24 10-30Q14-12 12 6Z"/><path d="M10 4Q30-26 44-20Q26-10 12 8Z" fill="#2f8a3c"/></g><circle cx="8" cy="10" r="3.5" fill="#7a5230"/><circle cx="13" cy="9" r="3.5" fill="#7a5230"/></g>`;
+const flake=(x,y,s)=>`<g ${tf(x,y,s)} stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/></g>`;
+function sceneZone(k,W,y0,y1,slots){
+  zSeed=101+k*977;let s='';const Hz=y1-y0,top=y0-60,bot=y1+60;
+  if(k===0){ // Dschungel
+    for(let i=0;i<Hz/90+2;i++)s+=`<circle cx="${(zr()*W).toFixed(0)}" cy="${(top+zr()*(bot-top)).toFixed(0)}" r="${30+zr()*40|0}" fill="#b2df9c" opacity=".55"/>`;
+    for(let y=top;y<bot;y+=150)s+=`<path d="M${W*.62} ${y}q${10} 30 -4 60q-8 24 6 44" stroke="#4f9c43" stroke-width="3" fill="none"/>`+[0,1,2].map(j=>`<ellipse cx="${W*.62+(j%2?8:-6)}" cy="${y+22+j*30}" rx="8" ry="4.5" fill="#5fb653" transform="rotate(${j%2?30:-30} ${W*.62} ${y+22+j*30})"/>`).join('');
+    const C=['#3f9b47','#2f8a3c','#5cb85c','#45a14d'];
+    for(let y=top,i=0;y<bot;y+=44,i++){s+=leaf(-14+zr()*10,y,-25+zr()*40,.9+zr()*.4,C[i%4]);s+=leaf(W+14-zr()*10,y+22,205-zr()*40,.9+zr()*.4,C[(i+2)%4])}
+    for(let y=top+30;y<bot;y+=110){s+=`<g><circle cx="${18+zr()*20}" cy="${y}" r="5" fill="#ff7aa8"/><circle cx="${W-24-zr()*20}" cy="${y+50}" r="5" fill="#ffd23f"/></g>`}
+  }else if(k===1){ // Wüste
+    for(let y=top+40;y<bot;y+=96)s+=`<path d="M-10 ${y}Q${W*.3} ${y-28} ${W*.6} ${y-4}T${W+10} ${y-10}V${y+40}H-10Z" fill="${(y/96|0)%2?'#f3c06e':'#efb762'}" opacity=".55"/>`;
+    s+=`<circle cx="${W-50}" cy="${y0+34}" r="40" fill="#ffe68a" opacity=".55"/><circle cx="${W-50}" cy="${y0+34}" r="24" fill="#ffc93a"/>`;
+    for(let y=top+60,i=0;y<bot;y+=120,i++){s+=cactus(i%2?W-34:4,y,.75+zr()*.25);s+=`<ellipse cx="${(i%2?30:W-40)+zr()*20}" cy="${y+60}" rx="${8+zr()*6}" ry="4" fill="#c98f45" opacity=".8"/>`}
+    for(let i=0;i<Hz/50;i++)s+=`<circle cx="${(zr()*W).toFixed(0)}" cy="${(top+zr()*(bot-top)).toFixed(0)}" r="1.4" fill="#c98f45" opacity=".6"/>`;
+  }else if(k===2){ // Küste
+    for(let y=top+20;y<bot;y+=46)s+=`<path d="M-10 ${y}q15-8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none" transform="translate(${(zr()*30-15).toFixed(0)} 0)"/>`;
+    s+=`<path d="M-10 ${top}H${30}Q${54} ${(top+bot)/2} 26 ${bot}H-10Z" fill="#f6dfa6"/><path d="M${30} ${top}Q${54} ${(top+bot)/2} 26 ${bot}" stroke="#fff" stroke-width="5" fill="none" opacity=".7"/>`;
+    for(let y=top+80;y<bot;y+=170)s+=palm(8,y,.75);
+    for(let y=top+40,i=0;y<bot;y+=130,i++)s+=`<g ${tf(W-30,y,1)}><ellipse cx="14" cy="14" rx="18" ry="11" fill="#8f9aa6"/><ellipse cx="10" cy="10" rx="8" ry="4" fill="#b6c0ca"/></g>`;
+    for(let i=0;i<Hz/40;i++)s+=`<circle cx="${(60+zr()*(W-90)).toFixed(0)}" cy="${(top+zr()*(bot-top)).toFixed(0)}" r="${1.5+zr()*2.5}" fill="none" stroke="#fff" stroke-opacity=".6"/>`;
+  }else if(k===3){ // Schneeberge
+    s+=`<polygon points="-30,${y0+130} ${W*.18},${y0+20} ${W*.45},${y0+130}" fill="#b6cbe2"/><polygon points="${W*.3},${y0+140} ${W*.6},${y0} ${W*.9},${y0+140}" fill="#a3bcd9"/><polygon points="${W*.65},${y0+130} ${W*.88},${y0+36} ${W+40},${y0+130}" fill="#b6cbe2"/>`;
+    s+=`<g fill="#fff"><polygon points="${W*.18},${y0+20} ${W*.18-14},${y0+44} ${W*.18-4},${y0+40} ${W*.18+4},${y0+50} ${W*.18+12},${y0+40} ${W*.18+18},${y0+46}"/><polygon points="${W*.6},${y0} ${W*.6-18},${y0+30} ${W*.6-6},${y0+24} ${W*.6+4},${y0+36} ${W*.6+14},${y0+24} ${W*.6+22},${y0+32}"/><polygon points="${W*.88},${y0+36} ${W*.88-12},${y0+56} ${W*.88-3},${y0+52} ${W*.88+5},${y0+60} ${W*.88+12},${y0+52} ${W*.88+16},${y0+56}"/></g>`;
+    s+=`<path d="M-10 ${y0+120}Q${W/2} ${y0+96} ${W+10} ${y0+124}V${bot}H-10Z" fill="#fff" opacity=".85"/>`;
+    for(let y=y0+110,i=0;y<bot;y+=100,i++){s+=pine(i%2?W-40:2,y,.8+zr()*.3);s+=pine(i%2?W-70:30,y+40,.55)}
+    for(let i=0;i<Hz/22;i++)s+=flake(zr()*W,top+zr()*(bot-top),.6+zr()*.7);
+  }else{ // Gipfel
+    s+=`<path d="M-10 ${y0+40}Q${W*.3} ${y0} ${W*.6} ${y0+30}T${W+10} ${y0+20}" stroke="#7dffb0" stroke-opacity=".35" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M-10 ${y0+60}Q${W*.4} ${y0+26} ${W*.7} ${y0+52}T${W+10} ${y0+40}" stroke="#a78bfa" stroke-opacity=".3" stroke-width="12" fill="none" stroke-linecap="round"/>`;
+    for(let i=0;i<Hz/6;i++)s+=`<circle cx="${(zr()*W).toFixed(0)}" cy="${(y0-30+zr()*(Hz+30)).toFixed(0)}" r="${(0.6+zr()*1.6).toFixed(1)}" fill="#fff" opacity="${(0.4+zr()*0.6).toFixed(2)}"/>`;
+    s+=`<path d="M${W*.15} ${y0+30}l50 18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><circle cx="${W*.15+52}" cy="${y0+49}" r="2.5" fill="#fff"/>`;
+    s+=`<path d="M${W-62} ${y0+26}a18 18 0 1 0 13 31a15 15 0 0 1-13-31z" fill="#fff6c9"/>`;
+    s+=`<polygon points="${W*.55},${bot+10} ${W*.86},${y1-90} ${W+60},${bot+10}" fill="#4a4f9a"/><polygon points="${W*.86},${y1-90} ${W*.86-14},${y1-66} ${W*.86-4},${y1-71} ${W*.86+4},${y1-60} ${W*.86+12},${y1-72} ${W*.86+18},${y1-64}" fill="#fff"/><path d="M${W*.86} ${y1-89}V${y1-118}" stroke="#fff" stroke-width="3"/><path d="M${W*.86} ${y1-118}l22 8-22 8z" fill="#ffc21a"/>`;
+  }
+  // Tiere in die freien Lücken
+  const pick={0:['monkey','toucan','frog','parrot','butterfly'],1:['camel','lizard','eagle','scorpion'],2:['dolphin','crab','turtle','gull','fish','starfish'],3:['ibex','marmot','hare','eagle'],4:['owl']}[k];
+  slots.forEach((sl,i)=>{const a=pick[i%pick.length],big=sl.h>60,sc=Math.min(big?1:.75,(sl.h+10)/62),x=sl.label?W-74*sc-14:(i%2?W*.52:W*.34);s+=`<g ${tf(x,sl.y-28*sc,sc)}>${AN[a]}</g>`});
+  if(k===0)s+=`<g ${tf(W-60,y0+Hz*.55,.7)}>${AN.butterfly}</g>`;
+  if(k===2)s+=`<g ${tf(W*.7,y0+Hz*.3,.6)}>${AN.fish}</g><g ${tf(12,y1-30,.8)}>${AN.starfish}</g>`;
+  if(k===1)s+=`<g ${tf(W*.25,y0+20,.5)}>${AN.eagle}</g>`;
+  return s;
+}
+function zonePath(){
+  const box=$('#path'),lis=[...box.children].filter(x=>x.tagName==='LI');if(!lis.length)return;
+  const goal=lis.pop(),N=lis.length,Z=ZONES.length-1;
+  const ol=document.createElement('ol');ol.className='path';
+  const lab=z=>{const li=document.createElement('li');li.className='zlabel';li.dataset.z=z;li.innerHTML=`<span class="ztitle" style="background:${ZONES[z].pill};color:${ZONES[z].ink}">${ZONES[z].n}</span>`;return li};
+  let cur=-1;lis.forEach((li,i)=>{const z=Math.min(Z-1,Math.floor(i*Z/N));if(z!==cur){cur=z;ol.appendChild(lab(z))}ol.appendChild(li)});
+  ol.appendChild(lab(Z));ol.appendChild(goal);
+  box.innerHTML='<svg class="zart" aria-hidden="true"></svg>';box.appendChild(ol);
+  requestAnimationFrame(drawScenery);
+}
+function drawScenery(){
+  const box=$('#path'),svg=box&&box.querySelector('.zart');if(!svg||!box.offsetHeight)return;
+  const W=box.clientWidth,H=box.scrollHeight,B=box.getBoundingClientRect(),T=70;
+  const rel=el=>{const r=el.getBoundingClientRect();return{t:r.top-B.top,b:r.bottom-B.top,cx:r.left-B.left+r.width/2,cy:r.top-B.top+r.height/2}};
+  const labs=[...box.querySelectorAll('li.zlabel')],items=[...box.querySelectorAll('.path>li')];
+  const zs=labs.map((l,i)=>({z:+l.dataset.z,y0:i?rel(l).t-14:0,y1:i<labs.length-1?rel(labs[i+1]).t-14:H}));
+  let defs='',body='',base='';
+  zs.forEach((zn,i)=>{
+    const Zc=ZONES[zn.z],first=i===0,last=i===zs.length-1,a=first?zn.y0:zn.y0-T,b=last?zn.y1:zn.y1+T,len=Math.max(1,b-a);
+    base+=`<stop offset="${(zn.y0/H).toFixed(4)}" stop-color="${Zc.sky[0]}"/><stop offset="${(zn.y1/H).toFixed(4)}" stop-color="${Zc.sky[1]}"/>`;
+    defs+=`<linearGradient id="zsk${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${a}" x2="0" y2="${b}"><stop offset="0" stop-color="${Zc.sky[0]}"/><stop offset="1" stop-color="${Zc.sky[1]}"/></linearGradient>
+      <linearGradient id="zmg${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${a}" x2="0" y2="${b}"><stop offset="0" stop-color="#fff" stop-opacity="${first?1:0}"/><stop offset="${first?0:(2*T/len).toFixed(3)}" stop-color="#fff"/><stop offset="${last?1:(1-2*T/len).toFixed(3)}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="${last?1:0}"/></linearGradient>
+      <mask id="zm${i}" maskUnits="userSpaceOnUse" x="-20" y="${a}" width="${W+40}" height="${len}"><rect x="-20" y="${a}" width="${W+40}" height="${len}" fill="url(#zmg${i})"/></mask>`;
+    const slots=[];const inZ=items.filter(li=>{const r=rel(li);return r.cy>zn.y0&&r.cy<zn.y1});
+    inZ.forEach((li,j)=>{const r=rel(li);if(li.classList.contains('zlabel'))slots.push({y:r.cy,h:r.b-r.t,label:true});const nx=inZ[j+1];if(nx){const r2=rel(nx),g=r2.t-r.b;if(g>=30)slots.push({y:(r.b+r2.t)/2,h:g})}});
+    body+=`<g mask="url(#zm${i})"><rect x="-20" y="${a}" width="${W+40}" height="${len}" fill="url(#zsk${i})"/>${sceneZone(zn.z,W,zn.y0,zn.y1,slots)}</g>`;
+  });
+  const pts=items.filter(li=>!li.classList.contains('zlabel')).map(li=>rel(li.querySelector('.node')));
+  let d='';pts.forEach((p,i)=>{if(!i)d=`M${p.cx} ${p.cy}`;else{const q=pts[i-1],my=(q.cy+p.cy)/2;d+=` C${q.cx} ${my} ${p.cx} ${my} ${p.cx} ${p.cy}`}});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+  svg.innerHTML=`<defs><linearGradient id="zbase" x1="0" y1="0" x2="0" y2="1">${base}</linearGradient>${defs}</defs><rect width="${W}" height="${H}" fill="url(#zbase)"/>${body}<path d="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#000" stroke-opacity=".14" stroke-width="3" stroke-dasharray="1 11" fill="none" stroke-linecap="round"/>`;
+}
+let zRaf=0;new ResizeObserver(()=>{cancelAnimationFrame(zRaf);zRaf=requestAnimationFrame(()=>{if($('#planPanel').classList.contains('on'))drawScenery()})}).observe($('#path'));
+
+/* ---------- Abzeichen ---------- */
+const BADGES=[
+ {id:'first',n:'Erster Schritt',d:'Trag deinen ersten Beutel ein.',sh:'circle',c:['#4cc9f0','#2589b0'],g:'play'},
+ {id:'log7',n:'Ehrlich dabei',d:'Trag an 7 verschiedenen Tagen ein.',sh:'square',c:['#8b5cf6','#6234d0'],g:'check',p:()=>[P.logDays,7]},
+ {id:'lim1',n:'Volltreffer',d:'Beende einen Tag im Limit.',sh:'circle',c:['#14b8a6','#0a7d70'],g:'target'},
+ {id:'under2',n:'Unter dem Radar',d:'Beende einen Tag mindestens 2 Beutel unter dem Limit.',sh:'diamond',c:['#22c55e','#15803d'],g:'down'},
+ {id:'str3',n:'3er-Serie',d:'3 Tage am Stück im Plan.',sh:'circle',c:['#e2a26b','#a86630'],g:'flame',t:'3',p:()=>[P.maxStreak,3]},
+ {id:'str7',n:'Wochen-Held',d:'7 Tage am Stück im Plan.',sh:'shield',c:['#b8c4d4','#7f8ea3'],g:'flame',t:'7',p:()=>[P.maxStreak,7]},
+ {id:'str14',n:'Zwei Wochen stark',d:'14 Tage am Stück im Plan.',sh:'hex',c:['#ffc21a','#d39500'],g:'flame',t:'14',p:()=>[P.maxStreak,14]},
+ {id:'str30',n:'Monats-Meister',d:'30 Tage am Stück im Plan.',sh:'burst',c:['#f472b6','#c21d6a'],g:'flame',t:'30',p:()=>[P.maxStreak,30]},
+ {id:'res1',n:'Willensstark',d:'Überstehe dein erstes Verlangen.',sh:'circle',c:['#fbbf24','#c77a06'],g:'bolt'},
+ {id:'res10',n:'Drang-Bezwinger',d:'Überstehe 10-mal ein Verlangen.',sh:'oct',c:['#f97316','#b83c0c'],g:'bolt',t:'10',p:()=>[P.res,10]},
+ {id:'res50',n:'Unaufhaltsam',d:'Überstehe 50-mal ein Verlangen.',sh:'burst',c:['#ef4444','#a31616'],g:'crown',p:()=>[P.res,50]},
+ {id:'short10',n:'Kurz & knapp',d:'10 Beutel, die höchstens 10 Minuten drin waren.',sh:'hex',c:['#38bdf8','#0270b0'],g:'watch',p:()=>[P.short,10]},
+ {id:'late',n:'Spätstarter',d:'Ein Tag, an dem dein erster Beutel erst nach 12 Uhr kam.',sh:'circle',c:['#fb923c','#d1500c'],g:'sun'},
+ {id:'night',n:'Nachtruhe',d:'Ein Tag, an dem dein letzter Beutel vor 20 Uhr war.',sh:'shield',c:['#6366f1','#3b31b8'],g:'moon'},
+ {id:'week1',n:'Woche 1 geschafft',d:'Die ganze erste Planwoche im Limit.',sh:'square',c:['#2dd4bf','#0f766e'],g:'cal'},
+ {id:'half',n:'Halbzeit',d:'Die Hälfte deines Plans ist vorbei.',sh:'diamond',c:['#a78bfa','#6d3ee0'],g:'glass'},
+ {id:'save10',n:'Sparfuchs',d:'CHF 10 gespart.',sh:'coin',c:['#facc15','#b98004'],g:'chf',t:'10',p:()=>[Math.floor(P.saved),10]},
+ {id:'save50',n:'Goldene Dose',d:'CHF 50 gespart.',sh:'coin',c:['#f59e0b','#a8530a'],g:'can',p:()=>[Math.floor(P.saved),50]},
+ {id:'zero1',n:'Frische Luft',d:'Ein ganzer Tag ohne Snus.',sh:'flower',c:['#4ade80','#15913f'],g:'leaf'},
+ {id:'zero7',n:'Gipfelstürmer',d:'7 Tage am Stück ohne Snus.',sh:'hex',c:['#0ea5e9','#035f91'],g:'peak',p:()=>[P.maxZero,7]},
+ {id:'goal',n:'Ziel erreicht',d:'Am Stopp-Datum den ganzen Tag snusfrei.',sh:'medal',c:['#ffd54a','#d39500'],g:'trophy'}];
+let P={},lastGot={},chkT=null,firstChk=true;
+function computeBadges(){
+  const got={},mark=(id,d)=>{if(!got[id])got[id]=d.getTime()};
+  const keys=Object.keys(S.days).filter(k=>(S.days[k].e||[]).length||S.days[k].r).sort();
+  let start=_S();if(keys.length){const[y,m,d]=keys[0].split('-').map(Number),f=new Date(y,m-1,d);if(diff(f,start)<0)start=f}
+  const fk=keys.find(k=>S.days[k].e.length);if(fk){const[y,m,d]=fk.split('-').map(Number);mark('first',new Date(y,m-1,d))}
+  let logDays=0,streak=0,maxStreak=0,zero=0,maxZero=0,res=0,short=0,saved=0;
+  const half=addDays(_S(),Math.floor(diff(_E(),_S())/2));
+  for(let x=new Date(start);diff(x,today)<=0;x=addDays(x,1)){
+    const d=dayOf(key(x)),c=d.e.length,l=limit(x),done=diff(x,today)<0,inPlan=diff(x,_S())>=0;
+    if(c){logDays++;if(logDays>=7)mark('log7',x)}
+    res+=d.r||0;if(res>=1)mark('res1',x);if(res>=10)mark('res10',x);if(res>=50)mark('res50',x);
+    short+=d.e.filter(e=>e.d<=10).length;if(short>=10)mark('short10',x);
+    if(diff(x,half)===0&&diff(x,_S())>0)mark('half',x);
+    if(done&&inPlan){
+      if(c<=l){streak++;mark('lim1',x)}else streak=0;maxStreak=Math.max(maxStreak,streak);
+      if(streak>=3)mark('str3',x);if(streak>=7)mark('str7',x);if(streak>=14)mark('str14',x);if(streak>=30)mark('str30',x);
+      if(l-c>=2)mark('under2',x);
+      if(c===0){zero++;mark('zero1',x)}else zero=0;maxZero=Math.max(maxZero,zero);if(zero>=7)mark('zero7',x);
+      if(c>0){const hs=d.e.map(e=>new Date(e.ts).getHours());if(Math.min(...hs)>=12)mark('late',x);if(Math.max(...hs)<20)mark('night',x)}
+      saved+=Math.max(0,set().base-c)*ppb();if(saved>=10)mark('save10',x);if(saved>=50)mark('save50',x);
+      if(diff(x,_S())===6){let ok=true;for(let j=0;j<7;j++){const y=addDays(_S(),j);if(cnt(y)>limit(y))ok=false}if(ok)mark('week1',x)}
+      if(diff(x,_E())===0&&c===0)mark('goal',x);
+    }
+  }
+  P={logDays,maxStreak,maxZero,res,short,saved};
+  return got;
+}
+const BW=w=>`fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+function burstPts(){let s='';for(let i=0;i<24;i++){const a=i*Math.PI/12-Math.PI/2,r=i%2?37:46;s+=(50+r*Math.cos(a)).toFixed(1)+','+(50+r*Math.sin(a)).toFixed(1)+' '}return s}
+const BP=burstPts();
+const SHP={
+ circle:f=>`<circle cx="50" cy="50" r="42" ${f}/>`,
+ square:f=>`<rect x="10" y="10" width="80" height="80" rx="24" ${f}/>`,
+ diamond:f=>`<rect x="21" y="21" width="58" height="58" rx="14" transform="rotate(45 50 50)" ${f}/>`,
+ shield:f=>`<path d="M50 6 L86 17 V45 C86 70 70 85 50 94 C30 85 14 70 14 45 V17 Z" stroke-linejoin="round" ${f}/>`,
+ hex:f=>`<polygon points="50,5 89,27.5 89,72.5 50,95 11,72.5 11,27.5" stroke-linejoin="round" ${f}/>`,
+ oct:f=>`<polygon points="32,7 68,7 93,32 93,68 68,93 32,93 7,68 7,32" stroke-linejoin="round" ${f}/>`,
+ burst:f=>`<polygon points="${BP}" stroke-linejoin="round" ${f}/>`,
+ coin:f=>`<circle cx="50" cy="50" r="43" ${f}/>`,
+ flower:f=>Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return`<circle cx="${(50+30*Math.cos(a)).toFixed(1)}" cy="${(50+30*Math.sin(a)).toFixed(1)}" r="15" ${f}/>`}).join('')+`<circle cx="50" cy="50" r="32" ${f}/>`,
+ medal:f=>`<circle cx="50" cy="57" r="35" ${f}/>`};
+function glyph(b){
+  const c2=b.c[1];
+  switch(b.g){
+  case'play':return`<path d="M43 35 L65 50 L43 65 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>`;
+  case'check':return`<path d="M33 51 L45 63 L68 37" ${BW(8)}/>`;
+  case'target':return`<circle cx="50" cy="50" r="19" ${BW(5)}/><circle cx="50" cy="50" r="7" fill="#fff"/><path d="M50 22v8M50 70v8M22 50h8M70 50h8" ${BW(4)}/>`;
+  case'down':return`<path d="M50 30 V66 M35 52 L50 67 L65 52" ${BW(8)}/>`;
+  case'flame':return`<path d="M50 24c4 10 15 15 15 29a15 15 0 0 1-30 0c0-7 3-12 7-14 1 5 3 7 6 8-1-9 0-16 2-23z" fill="#fff"/><text x="50" y="${b.t.length>1?65:66}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="${b.t.length>1?15:18}" fill="${c2}">${b.t}</text>`;
+  case'bolt':return b.t?`<path d="M54 20 L37 46 H50 L46 64 L63 37 H50 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><text x="50" y="84" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="15" fill="#fff">${b.t}×</text>`:`<path d="M55 24 L35 54 H50 L45 76 L66 44 H51 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`;
+  case'crown':return`<path d="M29 64 L32 37 L43 50 L50 32 L57 50 L68 37 L71 64 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M30 70h40" ${BW(5)}/><circle cx="50" cy="56" r="3.5" fill="${c2}"/>`;
+  case'watch':return`<circle cx="50" cy="54" r="18" ${BW(5)}/><path d="M50 54 V44 M50 54 L57 58 M44 29 H56 M50 29 V36" ${BW(4.5)}/>`;
+  case'sun':return`<path d="M37 60a13 13 0 0 1 26 0z" fill="#fff"/><path d="M50 33v7M33 43l5 5M67 43l-5 5M27 60h46M35 68h30" ${BW(4.5)}/>`;
+  case'moon':return`<path d="M57 30a19 19 0 1 0 12 30a16 16 0 0 1-12-30z" fill="#fff"/><path d="M68 32l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#fff"/>`;
+  case'cal':return`<rect x="31" y="33" width="38" height="34" rx="7" ${BW(5)}/><path d="M31 44h38M41 28v9M59 28v9" ${BW(5)}/><path d="M41 56l6 5 11-11" ${BW(4.5)}/>`;
+  case'glass':return`<path d="M35 29h30M35 71h30" ${BW(5)}/><path d="M39 29c0 13 22 14 22 21s-22 8-22 21M61 29c0 13-22 14-22 21s22 8 22 21" ${BW(4)}/><path d="M42 67h16l-8-9z" fill="#fff"/>`;
+  case'chf':return`<text x="50" y="44" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="13" fill="#fff" letter-spacing="1">CHF</text><text x="50" y="69" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="27" fill="#fff">${b.t}</text>`;
+  case'can':return`<path d="M30 46v12c0 5 9 8 20 8s20-3 20-8V46" fill="#fff" fill-opacity=".85"/><ellipse cx="50" cy="46" rx="20" ry="8" fill="#fff"/><ellipse cx="50" cy="46" rx="10" ry="3.5" fill="${c2}" fill-opacity=".5"/><path d="M38 30l3 6M50 26v7M62 30l-3 6" ${BW(4)}/>`;
+  case'leaf':return`<path d="M33 66c0-22 15-35 36-35 0 22-13 36-34 36z" fill="#fff"/><path d="M36 64 L58 42" fill="none" stroke="${c2}" stroke-width="3.5" stroke-linecap="round"/>`;
+  case'peak':return`<path d="M26 68 L43 39 L52 53 L59 44 L74 68 Z" fill="#fff"/><path d="M59 44V27" ${BW(3.5)}/><path d="M59 27l10 4-10 4z" fill="#fff"/>`;
+  case'trophy':return`<path d="M38 34h24v10a12 12 0 0 1-24 0z" fill="#fff"/><path d="M38 38h-6a6 6 0 0 0 7 10M62 38h6a6 6 0 0 1-7 10M50 56v8M41 70h18" ${BW(4.5)}/>`;
+  }return'';
+}
+function badgeSVG(b,big){
+  const[c1,c2]=b.c,s=SHP[b.sh];
+  const ribbon=b.sh==='medal'?`<path d="M28 2 H46 L56 30 L41 35 Z" fill="#ef4444"/><path d="M72 2 H54 L44 30 L59 35 Z" fill="#3b82f6"/>`:'';
+  const ring=b.sh==='flower'?`<circle cx="50" cy="50" r="25" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>`:b.sh==='coin'?`<circle cx="50" cy="50" r="35" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>`:`<g transform="translate(50 ${b.sh==='medal'?57:50}) scale(.8) translate(-50 -${b.sh==='medal'?57:50})">${s('fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3.5"')}</g>`;
+  return`<svg viewBox="0 -2 100 106"${big?' class="bbig"':''} aria-hidden="true">${ribbon}<g transform="translate(0 5)">${s(`fill="${c2}"`)}</g>${s(`fill="${c1}"`)}${ring}<path d="M24 26 Q50 8 76 26" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"/>${glyph(b)}</svg>`;
+}
+function renderBadges(){
+  const got=computeBadges();lastGot=got;
+  const ids=BADGES.filter(b=>got[b.id]);
+  $('#bCount').textContent=ids.length;$('#bTotal').textContent=BADGES.length;
+  const recent=ids.slice().sort((a,b)=>got[b.id]-got[a.id]).slice(0,5);
+  $('#bMinis').innerHTML=recent.length?recent.map(b=>badgeSVG(b)).join(''):BADGES.slice(0,3).map(b=>`<span class="lockmini">${badgeSVG(b)}</span>`).join('');
+  const order=[...ids.slice().sort((a,b)=>got[a.id]-got[b.id]),...BADGES.filter(b=>!got[b.id])];
+  $('#bGrid').innerHTML=order.map(b=>{const g=got[b.id],pr=!g&&b.p?b.p():null;return`<button class="badge${g?'':' lock'}" data-b="${b.id}">${badgeSVG(b)}<span class="bn">${b.n}</span><span class="bd">${g?'Erreicht am '+_dmL(new Date(g)):b.d}</span>${pr?`<span class="bprog"><i style="width:${Math.min(100,pr[0]/pr[1]*100)}%"></i></span>`:''}</button>`}).join('');
+  $('#bSummary').textContent=`${ids.length} von ${BADGES.length} Abzeichen erreicht. Tippe auf ein Abzeichen für Details.`;
+  clearTimeout(chkT);chkT=setTimeout(checkNew,firstChk?2500:900);firstChk=false;
+}
+function checkNew(){
+  const seen=Array.isArray(S.set.seen)?S.set.seen:[],fresh=BADGES.filter(b=>lastGot[b.id]&&!seen.includes(b.id));
+  if(!fresh.length)return;
+  if($('#info').classList.contains('on')||$('#sheet').classList.contains('on')){chkT=setTimeout(checkNew,1500);return}
+  S.set.seen=[...seen,...fresh.map(b=>b.id)];save();
+  $('#infoT').textContent=fresh.length>1?`${fresh.length} neue Abzeichen!`:'Neues Abzeichen!';
+  $('#infoB').innerHTML=fresh.length===1?`${badgeSVG(fresh[0],1)}<p style="text-align:center;font-weight:900;font-size:21px;margin-bottom:4px">${fresh[0].n}</p><p style="text-align:center" class="muted">${fresh[0].d}</p>`:`<div class="newgrid">${fresh.map(b=>`<div class="badge">${badgeSVG(b)}<span class="bn">${b.n}</span></div>`).join('')}</div><p class="muted" style="text-align:center">Du findest sie in der Statistik im Ordner «Abzeichen».</p>`;
+  $('#info').classList.add('on');
+}
+$('#badgeOpen').onclick=()=>openPanel('#badgePanel');$('#badgeClose').onclick=()=>closePanel('#badgePanel');
+$('#bGrid').onclick=e=>{const el=e.target.closest('[data-b]');if(!el)return;const b=BADGES.find(x=>x.id===el.dataset.b),g=lastGot[b.id],pr=b.p?b.p():null;
+  $('#infoT').textContent=b.n;
+  $('#infoB').innerHTML=`<div class="${g?'':'lockbig'}">${badgeSVG(b,1)}</div><p style="text-align:center">${b.d}</p><div class="calc">${g?row('Erreicht am',_dmL(new Date(g)),1):pr?row('Fortschritt',Math.min(pr[0],pr[1])+' / '+pr[1],1):row('Status','Noch nicht erreicht',1)}</div>`;
+  $('#info').classList.add('on')};
+
+/* ---------- Shop & Coins ---------- */
+const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc21a" stroke="#e0a400" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#e0a400" stroke-width="1.6"/><path d="M12 8.6v6.8" stroke="#e0a400" stroke-width="2" stroke-linecap="round"/></svg>';
+const ring=(n,r,f)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n;return f(160+r*Math.cos(a),158+r*Math.sin(a),i)}).join('');
+const THEMES=[
+ {id:'th-mint',n:'Pfefferminz',p:0,c:'#0e9f8e',d:'#0a7d70',l:'#e3f7f4',ld:'#173b3a'},
+ {id:'th-ocean',n:'Ozean',p:150,c:'#1c7ed6',d:'#1561a8',l:'#e1efff',ld:'#16304d'},
+ {id:'th-lavender',n:'Lavendel',p:200,c:'#7c4dff',d:'#5a2fd6',l:'#efe9ff',ld:'#2a2150'},
+ {id:'th-sunset',n:'Sonnenuntergang',p:200,c:'#f76707',d:'#c45205',l:'#fff0e3',ld:'#3d2615'},
+ {id:'th-cherry',n:'Kirsche',p:250,c:'#e03157',d:'#b0213f',l:'#ffe6ec',ld:'#44202a'},
+ {id:'th-forest',n:'Wald',p:250,c:'#2b8a3e',d:'#1e6b2e',l:'#e3f5e6',ld:'#183a20'},
+ {id:'th-night',n:'Mitternacht',p:300,c:'#3b5bdb',d:'#2b44a8',l:'#e6ebff',ld:'#1c2550'},
+ {id:'th-gold',n:'Gold',p:400,c:'#c99500',d:'#9a7200',l:'#fff6d6',ld:'#3d3210'}];
+const CANS=[
+ {id:'can-std',n:'Klassisch',p:0},
+ {id:'can-ocean',n:'Ozean',p:200,c:{card:'#1c7ed6',line:'#155fa3',tl:'#d0ebff',t:'#0b4f8a',pe:'#5aa9e6',ink:'#0b3a66',mut:'#1c7ed6'},deco:`<g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"><path d="M22 150q12-8 24 0t24 0"/><path d="M250 150q12-8 24 0t24 0"/><path d="M110 296q12-8 24 0t24 0t24 0t24 0"/><path d="M110 22q12-8 24 0t24 0t24 0t24 0"/></g><g fill="#fff" opacity=".7"><circle cx="120" cy="200" r="5"/><circle cx="134" cy="214" r="3"/><circle cx="200" cy="110" r="4"/></g>`},
+ {id:'can-candy',n:'Zuckerwatte',p:250,c:{card:'#ff8fc7',line:'#e0609f',tl:'#fff0f7',t:'#d6336c',pe:'#ffc2df',ink:'#7a1f45',mut:'#d6336c'},deco:`<circle cx="160" cy="158" r="138" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="22" stroke-dasharray="18 18"/>`},
+ {id:'can-wood',n:'Holz',p:300,c:{card:'#b07a45',line:'#7d5228',tl:'#e2b07a',t:'#6b3e1b',pe:'#8a5a2e',ink:'#3a2410',mut:'#6b4423'},deco:`<g fill="none" stroke="#5a3515" stroke-opacity=".25" stroke-width="2"><circle cx="160" cy="158" r="146"/><circle cx="160" cy="158" r="134"/><circle cx="160" cy="158" r="120"/><circle cx="160" cy="158" r="106"/></g><path d="M86 130q74-22 148 0M82 158q78 10 156 0M90 188q70 18 140 0" stroke="#9a6534" stroke-opacity=".35" stroke-width="3" fill="none"/>`},
+ {id:'can-retro',n:'Retro',p:350,c:{card:'#e63946',line:'#b82c38',tl:'#fff3e0',t:'#1d3557',pe:'#f2a3aa',ink:'#1d3557',mut:'#e63946'},deco:ring(28,145,(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="#fff"/>`)+`<circle cx="160" cy="158" r="90" fill="none" stroke="#e63946" stroke-width="4" stroke-dasharray="10 8"/>`},
+ {id:'can-galaxy',n:'Galaxie',p:450,c:{card:'#1d1650',line:'#0f0a33',tl:'#3b2f8f',t:'#a78bfa',pe:'#4b3fa0',ink:'#fff',mut:'#c9c2ff'},deco:ring(30,112+0,(x,y,i)=>{const r=112+((i*37)%34);const a=i*2*Math.PI/30+.1;return`<circle cx="${(160+r*Math.cos(a)).toFixed(1)}" cy="${(158+r*Math.sin(a)).toFixed(1)}" r="${(i%3?1.2:2.2)}" fill="#fff" opacity="${i%2?.6:1}"/>`})+`<circle cx="160" cy="158" r="98" fill="url(#galx)"/><defs><radialGradient id="galx" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7c5cff" stop-opacity=".9"/><stop offset="1" stop-color="#3b2f8f" stop-opacity="0"/></radialGradient></defs>`},
+ {id:'can-gold',n:'Goldene Dose',p:500,c:{card:'#f2c94c',line:'#c99a1e',tl:'#fff7d6',t:'#c08a00',pe:'#e0b43c',ink:'#7a5600',mut:'#a37800'},deco:`<path d="M48 108A122 122 0 0 1 130 40" stroke="#fff" stroke-opacity=".65" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M118 104l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff" opacity=".9"/><path d="M212 196l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" opacity=".8"/>`}];
+const AVS=[
+ {id:'av-leaf',n:'Minzblatt',p:0,bg:'#e3f7f4',art:'<path d="M22 76c0-32 21-50 54-50 0 32-20 52-52 52z" fill="#0e9f8e"/><path d="M27 72L60 39" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>'},
+ {id:'av-frog',n:'Frosch',p:120,bg:'#d8f5c8',k:'frog',tx:13.6,ty:1,s:1.4},
+ {id:'av-monkey',n:'Affe',p:150,bg:'#ffe4c2',k:'monkey',tx:9,ty:-16,s:1.4},
+ {id:'av-crab',n:'Krabbe',p:150,bg:'#ffe0d6',k:'crab',tx:12.2,ty:16.4,s:1.4},
+ {id:'av-toucan',n:'Tukan',p:200,bg:'#d6f0ff',k:'toucan',tx:16,ty:10,s:1.3},
+ {id:'av-turtle',n:'Schildkröte',p:200,bg:'#c9ecff',k:'turtle',tx:12.3,ty:12.3,s:1.3},
+ {id:'av-camel',n:'Kamel',p:250,bg:'#fff1cc',k:'camel',tx:6.8,ty:15.2,s:1.2},
+ {id:'av-hare',n:'Schneehase',p:250,bg:'#dde9f7',k:'hare',tx:10.8,ty:13.6,s:1.4},
+ {id:'av-parrot',n:'Papagei',p:300,bg:'#fff3c4',k:'parrot',tx:20,ty:24,s:1.25},
+ {id:'av-dolphin',n:'Delfin',p:300,bg:'#d0ebff',k:'dolphin',tx:16.6,ty:17.8,s:1.15},
+ {id:'av-marmot',n:'Murmeltier',p:350,bg:'#e8f1fa',k:'marmot',tx:21,ty:6.5,s:1.45},
+ {id:'av-ibex',n:'Steinbock',p:450,bg:'#e3ecf5',k:'ibex',tx:12,ty:20,s:1.15},
+ {id:'av-owl',n:'Eule',p:500,bg:'#3a3f8c',k:'owl',tx:19,ty:3.8,s:1.4}];
+const ICONS=[
+ {id:'ic-std',n:'Klassisch',p:0,bg:'#0e9f8e',sh:'#0a7d70',ring:'#ffffff',lid:'#e3f7f4',on:['#0e9f8e'],off:'#d5dbe0'},
+ {id:'ic-night',n:'Nacht',p:150,bg:'#1f2a44',sh:'#111827',ring:'#2c3a5c',lid:'#3b4c75',on:['#ffc21a'],off:'#4a5a80'},
+ {id:'ic-pink',n:'Rosa',p:200,bg:'#ff6fae',sh:'#d6337f',ring:'#ffffff',lid:'#ffe3f0',on:['#ff6fae'],off:'#f3c6da'},
+ {id:'ic-ocean',n:'Ozean',p:200,bg:'#1c7ed6',sh:'#1561a8',ring:'#ffffff',lid:'#d0ebff',on:['#1c7ed6'],off:'#b8d4ee'},
+ {id:'ic-gold',n:'Gold',p:300,bg:'#f2c94c',sh:'#c99a1e',ring:'#fff7d6',lid:'#ffe9a0',on:['#c08a00'],off:'#e8d08a'},
+ {id:'ic-galaxy',n:'Galaxie',p:350,bg:'#2b1d6b',sh:'#160e40',ring:'#3d2d8f',lid:'#5a48b8',on:['#c4b5fd'],off:'#4b3fa0',stars:1},
+ {id:'ic-rainbow',n:'Regenbogen',p:400,bg:'#ffffff',sh:'#d5dbe0',ring:'#f4f6f8',lid:'#ffffff',on:['#ff4b4b','#ff9f1c','#ffd23f','#4cd964','#1c9bf0','#7c4dff'],off:'#e5e9ec'}];
+const CATS={theme:THEMES,can:CANS,av:AVS,icon:ICONS},DEFEQ={theme:'th-mint',can:'can-std',av:'av-leaf',icon:'ic-std'};
+const ITEM={};for(const[c,l]of Object.entries(CATS))l.forEach(x=>{x.cat=c;ITEM[x.id]=x});
+const eqv=c=>{const v=S.set.eq&&S.set.eq[c];return ITEM[v]&&(ITEM[v].p===0||(S.set.owned||[]).includes(v))?v:DEFEQ[c]};
+const owns=id=>ITEM[id].p===0||(S.set.owned||[]).includes(id);
+function computeCoins(){
+  let lim=0,under=0,zero=0,res=0;
+  for(let x=new Date(_S());diff(x,today)<0;x=addDays(x,1)){const c=cnt(x),l=limit(x);if(c<=l){lim++;under+=l-c}if(c===0)zero++}
+  for(const v of Object.values(S.days))res+=Math.min(5,v.r||0);
+  const parts=[['Startbonus',1,50],['Tage im Limit',lim,10],['Beutel unter dem Limit',under,3],['Verlangen überstanden (max. 5 pro Tag)',res,3],['Snusfreie Tage',zero,25],['Abzeichen',Object.keys(lastGot).length,25]];
+  const earned=parts.reduce((s,p)=>s+p[1]*p[2],0),spent=(S.set.owned||[]).reduce((s,id)=>s+(ITEM[id]?ITEM[id].p:0),0);
+  return{parts,earned,spent,bal:earned-spent};
+}
+function avatarSVG(a,px){return`<svg viewBox="0 0 100 100" class="av"${px?` width="${px}" height="${px}"`:''} aria-hidden="true"><rect width="100" height="100" fill="${a.bg}"/>${a.k?`<g transform="translate(${a.tx} ${a.ty}) scale(${a.s})">${AN[a.k]}</g>`:a.art}</svg>`}
+const ICACHE={};
+function iconURL(d,size){
+  const k=d.id+size;if(ICACHE[k])return ICACHE[k];
+  const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d'),u=size/1024;
+  const rr=(x,y,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)};
+  g.fillStyle=d.bg;rr(0,0,size,size,230*u);g.fill();
+  if(d.stars){g.fillStyle='#fff';for(let i=0;i<26;i++){g.globalAlpha=.4+(i%3)*.25;g.beginPath();g.arc(((i*397)%1000+12)*u,((i*613)%1000+12)*u,(i%4?5:9)*u,0,7);g.fill()}g.globalAlpha=1}
+  const cx=512*u,cy=502*u;
+  g.fillStyle=d.sh;g.beginPath();g.arc(cx,cy+40*u,380*u,0,7);g.fill();
+  g.fillStyle=d.ring;g.beginPath();g.arc(cx,cy,380*u,0,7);g.fill();
+  g.fillStyle=d.lid;g.beginPath();g.arc(cx,cy,200*u,0,7);g.fill();
+  for(let i=0;i<8;i++){g.save();g.translate(cx,cy);g.rotate(i*Math.PI/4);g.fillStyle=i<5||d.on.length>1?d.on[i%d.on.length]:d.off;rr(-39*u,-365*u,78*u,130*u,31*u);g.fill();g.restore()}
+  return ICACHE[k]=cv.toDataURL('image/png');
+}
+let dockRef=null;
+function applyIcon(){
+  const d=ITEM[eqv('icon')],u180=iconURL(d,180);
+  for(const rel of['icon','apple-touch-icon']){let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.type='image/png';l.href=u180}
+  if(dockRef)dockRef.setIcon(iconURL(d,256)).catch(()=>{});
+}
+function applyAccent(dark){
+  const th=ITEM[eqv('theme')],st=document.documentElement.style;
+  if(th.id==='th-mint')['--t','--td','--tl'].forEach(v=>st.removeProperty(v));
+  else{st.setProperty('--t',th.c);st.setProperty('--td',th.d);st.setProperty('--tl',dark?th.ld:th.l)}
+}
+function canPrev(D){
+  const C={...{card:'#fff',line:'#e5e9ec',tl:'#e3f7f4',t:'#0e9f8e',pe:'#d5dbe0',ink:'#3c4650'},...(D.id==='can-std'?themeColors():{}),...(D.c||{})};
+  return`<svg viewBox="0 0 320 330" aria-hidden="true"><circle cx="160" cy="166" r="152" fill="${C.line}"/><circle cx="160" cy="158" r="152" fill="${C.card}" stroke="${C.line}" stroke-width="3"/><circle cx="160" cy="158" r="98" fill="${C.tl}"/>${D.deco||''}${ring(6,126,(x,y,i)=>`<rect x="${x-12}" y="${y-20}" width="24" height="40" rx="10" fill="${i<4?C.t:C.card}" stroke="${i<4?'none':C.pe}" stroke-width="3" transform="rotate(${i*60+90} ${x} ${y})"/>`)}<text x="160" y="186" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="80" fill="${C.ink}">4</text></svg>`;
+}
+function themePrev(t){return`<svg viewBox="0 0 120 90" aria-hidden="true"><rect x="4" y="4" width="112" height="82" rx="14" fill="#fff" stroke="#e5e9ec" stroke-width="2"/><rect x="4" y="4" width="112" height="20" rx="10" fill="${t.l}"/><circle cx="30" cy="48" r="14" fill="${t.l}" stroke="${t.c}" stroke-width="4"/><rect x="54" y="36" width="50" height="8" rx="4" fill="#e5e9ec"/><rect x="54" y="50" width="34" height="8" rx="4" fill="#e5e9ec"/><rect x="16" y="70" width="88" height="10" rx="5" fill="${t.d}"/><rect x="16" y="67" width="88" height="10" rx="5" fill="${t.c}"/></svg>`}
+let shopCat='theme';
+function renderShop(){
+  const k=computeCoins(),bal=Math.max(0,k.bal),av=ITEM[eqv('av')];
+  $('#coinBal').textContent=bal;$('#shopAv').innerHTML=avatarSVG(av);$('#hdrAv').innerHTML=avatarSVG(av,30);
+  document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===shopCat));
+  $('#shopHint').textContent={theme:'Ändert die Akzentfarbe der ganzen App.',can:'Ändert das Aussehen der Dose auf der Startseite.',av:'Dein Profilbild oben links und im Shop.',icon:'Das Bild der App, zum Beispiel im Browser-Tab und in der Desktop-App.'}[shopCat];
+  $('#shopGrid').innerHTML=CATS[shopCat].map(it=>{
+    const o=owns(it.id),on=eqv(it.cat)===it.id;
+    const prev=it.cat==='theme'?themePrev(it):it.cat==='can'?canPrev(it):it.cat==='av'?avatarSVG(it):`<img src="${iconURL(it,180)}" alt="">`;
+    const btn=on?`<button class="sbtn act" disabled>Aktiv</button>`:o?`<button class="sbtn use" data-eq="${it.id}">Verwenden</button>`:bal>=it.p?`<button class="sbtn buy" data-buy="${it.id}">${COIN}${it.p}</button>`:`<button class="sbtn no" data-buy="${it.id}">${COIN}${it.p}</button>`;
+    return`<div class="sitem${on?' on':''}"><div class="sprev${it.cat==='av'?' pav':''}">${prev}</div><div class="sn">${it.n}</div>${btn}${!o&&bal<it.p?`<div class="small muted" style="margin-top:-4px">Noch ${it.p-bal} Coins</div>`:''}</div>`}).join('');
+  applyIcon();
+}
+function equip(id){const it=ITEM[id];S.set.eq={...(S.set.eq||{}),[it.cat]:id};save();renderAll()}
+$('#shopSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(b){shopCat=b.dataset.c;renderShop()}};
+$('#shopGrid').onclick=e=>{
+  const u=e.target.closest('[data-eq]');if(u)return equip(u.dataset.eq);
+  const b=e.target.closest('[data-buy]');if(!b)return;const it=ITEM[b.dataset.buy],bal=Math.max(0,computeCoins().bal);
+  const prev=it.cat==='theme'?themePrev(it):it.cat==='can'?canPrev(it):it.cat==='av'?avatarSVG(it):`<img src="${iconURL(it,180)}" alt="" style="border-radius:22%">`;
+  $('#infoT').textContent=it.n;
+  $('#infoB').innerHTML=`<div class="bigprev${it.cat==='av'?' pav':''}">${prev}</div>`+(bal>=it.p?`<p style="text-align:center">Für <strong>${it.p} Coins</strong> kaufen? Danach hast du noch ${bal-it.p} Coins.</p><button class="btn" id="buyYes" style="width:100%">Kaufen</button>`:`<p style="text-align:center">Dir fehlen noch <strong>${it.p-bal} Coins</strong>. Tippe oben im Shop auf das i, um zu sehen, wie du Coins verdienst.</p>`);
+  $('#infoOk').textContent=bal>=it.p?'Abbrechen':'Verstanden';if(bal>=it.p)$('#infoOk').className='btn2';$('#info').classList.add('on');
+  const y=$('#buyYes');if(y)y.onclick=()=>{if(Math.max(0,computeCoins().bal)<it.p)return;S.set.owned=[...new Set([...(S.set.owned||[]),it.id])];S.set.eq={...(S.set.eq||{}),[it.cat]:it.id};save();$('#info').classList.remove('on');renderAll();
+    setTimeout(()=>{$('#infoT').textContent='Gekauft!';$('#infoB').innerHTML=`<div class="bigprev${it.cat==='av'?' pav':''}">${prev}</div><p style="text-align:center"><strong>${it.n}</strong> ist jetzt aktiv. Viel Spass!</p>`;$('#info').classList.add('on')},250)};
+};
+new MutationObserver(()=>{if(!$('#info').classList.contains('on')){$('#infoOk').textContent='Verstanden';$('#infoOk').className='btn'}}).observe($('#info'),{attributes:true,attributeFilter:['class']});
+
+$('#hdrAv').onclick=()=>{shopCat='av';document.querySelector('.nav button[data-t=shop]').click();renderShop()};
+
+/* ---------- Sprache ---------- */
+const LANGS={de:'Deutsch',en:'English',fr:'Français',it:'Italiano'};
+const I18R=[["Profilbild ändern","Change avatar","Changer d’avatar","Cambia avatar"],["7. Dez.","7 Dec","7 déc.","7 dic"],["Snus-Zähler","Snus Counter","Compteur Snus","Conta Snus"],["Heute","Today","Aujourd’hui","Oggi"],["Statistik","Stats","Statistiques","Statistiche"],["Shop","Shop","Boutique","Negozio"],["Plan","Plan","Plan","Piano"],["Einstellungen","Settings","Réglages","Impostazioni"],["Bereiche","Sections","Sections","Sezioni"],["Tage am Stück im Plan","Days in a row on plan","Jours d’affilée dans le plan","Giorni di fila nel piano"],["Gespart","Saved","Économisé","Risparmiato"],["Schliessen","Close","Fermer","Chiudi"],["Verstanden","Got it","Compris","Capito"],["Abbrechen","Cancel","Annuler","Annulla"],["Speichern","Save","Enregistrer","Salva"],["Info","Info","Info","Info"],["Zurück","Back","Retour","Indietro"],["Weiter","Next","Suivant","Avanti"],["Vorheriger Tag","Previous day","Jour précédent","Giorno precedente"],["Nächster Tag","Next day","Jour suivant","Giorno successivo"],["von","of","sur","su"],["von {0}","of {0}","sur {0}","su {0}"],["{0} Min","{0} min","{0} min","{0} min"],["{0} Tage","{0} days","{0} jours","{0} giorni"],["Noch {0} Coins","{0} more coins","Encore {0} coins","Ancora {0} coin"],["{0} Coins","{0} coins","{0} coins","{0} coin"],["Willkommen!","Welcome!","Bienvenue !","Benvenuto!"],["Stell zuerst deinen Plan ein: wie viel du jetzt nimmst, womit du startest und ab wann du snusfrei sein willst. Oder hol deine Daten aus einer anderen Version.","First set up your plan: how much you use now, where you start and when you want to be snus-free. Or bring your data over from another version.","Commence par régler ton plan : combien tu consommes, avec combien tu commences et à partir de quand tu veux être sans snus. Ou récupère tes données d’une autre version.","Prima imposta il tuo piano: quanto consumi ora, da quanto parti e da quando vuoi essere senza snus. Oppure importa i tuoi dati da un’altra versione."],["Plan einstellen","Set up plan","Régler le plan","Imposta il piano"],["Passt so","Looks good","Ça me va","Va bene così"],["Heute, {0}","Today, {0}","Aujourd’hui, {0}","Oggi, {0}"],["Gestern, {0}","Yesterday, {0}","Hier, {0}","Ieri, {0}"],["Beutel an diesem Tag","Pouches on this day","Sachets ce jour-là","Bustine in questo giorno"],["Snusfrei. Stark!","Snus-free. Strong!","Sans snus. Bravo !","Senza snus. Grande!"],["Noch {0} übrig heute","{0} left today","Encore {0} aujourd’hui","Ancora {0} oggi"],["Limit erreicht. Heute keinen mehr.","Limit reached. No more today.","Limite atteinte. Plus aucun aujourd’hui.","Limite raggiunto. Basta per oggi."],["{0} über dem Limit. Morgen weiter nach Plan.","{0} over the limit. Back on plan tomorrow.","{0} au-dessus de la limite. Demain, on reprend le plan.","{0} oltre il limite. Domani si riprende il piano."],["{0} von {1} an diesem Tag ✓","{0} of {1} on this day ✓","{0} sur {1} ce jour-là ✓","{0} su {1} in questo giorno ✓"],["{0} von {1} an diesem Tag ({2} darüber)","{0} of {1} on this day ({2} over)","{0} sur {1} ce jour-là ({2} de trop)","{0} su {1} in questo giorno ({2} in più)"],["Woche {0} von {1} · Limit {2} pro Tag","Week {0} of {1} · limit {2} per day","Semaine {0} sur {1} · limite {2} par jour","Settimana {0} di {1} · limite {2} al giorno"],["Ziel: 0 pro Tag","Goal: 0 per day","Objectif : 0 par jour","Obiettivo: 0 al giorno"],["Plan startet am {0}","Plan starts on {0}","Le plan commence le {0}","Il piano inizia il {0}"],["Vor dem Plan","Before the plan","Avant le plan","Prima del piano"],["Beutel ist drin","Pouch is in","Sachet en place","Bustina in bocca"],["noch {0} Min · raus um {1}","{0} min left · out at {1}","encore {0} min · à retirer à {1}","ancora {0} min · da togliere alle {1}"],["+1 Snus eintragen","+1 log snus","+1 noter un snus","+1 registra snus"],["Heute eingetragen","Logged today","Noté aujourd’hui","Registrato oggi"],["Eingetragen am {0}","Logged on {0}","Noté le {0}","Registrato il {0}"],["Noch nichts eingetragen.","Nothing logged yet.","Rien de noté pour l’instant.","Ancora niente registrato."],["Tippe auf einen Eintrag, um ihn zu ändern oder zu löschen.","Tap an entry to edit or delete it.","Touche une entrée pour la modifier ou la supprimer.","Tocca una voce per modificarla o eliminarla."],["Verlangen?","Craving?","Envie ?","Voglia?"],["Ein Drang ist meist nach 3 bis 5 Minuten vorbei. Halt ihn mit dem Timer aus.","A craving usually passes after 3 to 5 minutes. Ride it out with the timer.","Une envie passe en général après 3 à 5 minutes. Tiens bon avec le minuteur.","Di solito una voglia passa dopo 3-5 minuti. Resisti con il timer."],["Timer 5 Min","Timer 5 min","Minuteur 5 min","Timer 5 min"],["Überstanden +1","Resisted +1","Résisté +1","Resistito +1"],["Einatmen …","Breathe in …","Inspire …","Inspira …"],["Langsam ausatmen …","Breathe out slowly …","Expire lentement …","Espira lentamente …"],["Geschafft! Der Drang ist jetzt meist vorbei.","Done! The craving has usually passed by now.","Réussi ! L’envie est en général passée maintenant.","Fatto! Ora la voglia di solito è passata."],["Ein Glas Wasser trinken","Drink a glass of water","Boire un verre d’eau","Bere un bicchiere d’acqua"],["Aufstehen, kurz raus","Get up, step outside","Se lever, sortir un moment","Alzarsi, uscire un attimo"],["Etwas essen oder Kaugummi kauen","Eat something or chew gum","Manger quelque chose ou mâcher un chewing-gum","Mangiare qualcosa o masticare una gomma"],["Etwas essen, du willst ja zunehmen","Eat something, you want to gain weight anyway","Manger quelque chose, tu veux prendre du poids","Mangiare qualcosa, vuoi pure prendere peso"],["Geschafft!","Done!","Réussi !","Fatto!"],["Tage bis snusfrei","Days until snus-free","Jours avant d’être sans snus","Giorni a zero snus"],["Tage snusfrei","Days snus-free","Jours sans snus","Giorni senza snus"],["Verlangen überstanden","Cravings resisted","Envies surmontées","Voglie superate"],["−1 korrigieren","−1 correct","−1 corriger","−1 correggi"],["Info zu Gespart","Info about savings","Info sur les économies","Info sul risparmio"],["Info zu Tage am Stück","Info about streak","Info sur la série","Info sulla serie"],["Info zu Tage bis snusfrei","Info about days left","Info sur les jours restants","Info sui giorni rimanenti"],["Info zu Verlangen überstanden","Info about cravings","Info sur les envies","Info sulle voglie"],["Snus eintragen","Log snus","Noter un snus","Registra snus"],["Eintrag ändern","Edit entry","Modifier l’entrée","Modifica voce"],["Wann genommen?","When did you take it?","Pris quand ?","Quando l’hai presa?"],["Wie lange drin?","How long was it in?","Combien de temps ?","Quanto è rimasta in bocca?"],["{0} Min · ca. {1} mg aufgenommen (Schätzung) von {2} mg im Beutel","{0} min · approx. {1} mg absorbed (estimate) of {2} mg in the pouch","{0} min · env. {1} mg absorbés (estimation) sur {2} mg dans le sachet","{0} min · circa {1} mg assorbiti (stima) su {2} mg nella bustina"],["Eintrag löschen","Delete entry","Supprimer l’entrée","Elimina voce"],["Zeitraum","Period","Période","Periodo"],["Tag","Day","Jour","Giorno"],["Woche","Week","Semaine","Settimana"],["Monat","Month","Mois","Mese"],["Beutel","Pouches","Sachets","Bustine"],["Limit","Limit","Limite","Limite"],["Limit an dem Tag","Limit that day","Limite ce jour-là","Limite quel giorno"],["Ø Beutel pro Tag","Avg. pouches per day","Moy. sachets par jour","Media bustine al giorno"],["Nikotin in Beuteln","Nicotine in pouches","Nicotine dans les sachets","Nicotina nelle bustine"],["geschätzt aufgenommen","estimated absorbed","absorbée (estimation)","assorbita (stima)"],["Ø Dauer im Mund","Avg. time in mouth","Durée moy. en bouche","Durata media in bocca"],["ausgegeben","spent","dépensé","speso"],["Tage im Limit","Days within limit","Jours dans la limite","Giorni nel limite"],["Für diesen Zeitraum ist noch nichts eingetragen.","Nothing logged for this period yet.","Rien de noté pour cette période.","Niente registrato per questo periodo."],["Beutel pro Tag","Pouches per day","Sachets par jour","Bustine al giorno"],["Ziel: unter dem Strich bleiben","Goal: stay below the line","Objectif : rester sous la ligne","Obiettivo: restare sotto la linea"],["im Limit","within limit","dans la limite","nel limite"],["über Limit","over limit","au-dessus","oltre il limite"],["Tageslimit","Daily limit","Limite du jour","Limite giornaliero"],["Nikotin pro Tag","Nicotine per day","Nicotine par jour","Nicotina al giorno"],["Geschätzt aufgenommen, in mg","Estimated absorbed, in mg","Absorbée (estimation), en mg","Assorbita (stima), in mg"],["Wann du snust","When you use snus","Quand tu prends du snus","Quando usi lo snus"],["Beutel pro Stunde","Pouches per hour","Sachets par heure","Bustine all’ora"],["Ø Beutel pro Stunde und Tag","Avg. pouches per hour and day","Moy. sachets par heure et par jour","Media bustine per ora e giorno"],["Ø erster: {0}","Avg. first: {0}","Moy. premier : {0}","Media prima: {0}"],["Ø letzter: {0}","Avg. last: {0}","Moy. dernier : {0}","Media ultima: {0}"],["Meiste: {0}–{1} Uhr","Most: {0}–{1}","Le plus : {0}–{1} h","Di più: {0}–{1}"],["Wie lange drin","Time in mouth","Durée en bouche","Durata in bocca"],["Als Tabelle anzeigen","Show as table","Afficher en tableau","Mostra come tabella"],["mg aufg.","mg abs.","mg abs.","mg ass."],["{0}: noch offen","{0}: still open","{0} : pas encore","{0}: ancora aperto"],["{0}: {1} von {2} (über Limit)","{0}: {1} of {2} (over limit)","{0} : {1} sur {2} (au-dessus)","{0}: {1} su {2} (oltre il limite)"],["{0}: {1} von {2}","{0}: {1} of {2}","{0} : {1} sur {2}","{0}: {1} su {2}"],["{0}: ca. {1} mg aufgenommen","{0}: approx. {1} mg absorbed","{0} : env. {1} mg absorbés","{0}: circa {1} mg assorbiti"],["{0}–{1} Uhr: {2} Ø pro Tag ({3} total)","{0}–{1}: {2} avg. per day ({3} total)","{0}–{1} h : {2} moy. par jour ({3} au total)","{0}–{1}: {2} media al giorno ({3} in tutto)"],["{0}–{1} Uhr: {2} Beutel","{0}–{1}: {2} pouches","{0}–{1} h : {2} sachets","{0}–{1}: {2} bustine"],["Info zu Beutel","Info about pouches","Info sur les sachets","Info sulle bustine"],["Info zu Limit","Info about limit","Info sur la limite","Info sul limite"],["Info zu Durchschnitt","Info about average","Info sur la moyenne","Info sulla media"],["Info zu Nikotin in Beuteln","Info about nicotine","Info sur la nicotine","Info sulla nicotina"],["Info zu aufgenommenem Nikotin","Info about absorbed nicotine","Info sur la nicotine absorbée","Info sulla nicotina assorbita"],["Info zu Dauer","Info about duration","Info sur la durée","Info sulla durata"],["Abzeichen","Badges","Badges","Distintivi"],["Abzeichen öffnen","Open badges","Ouvrir les badges","Apri i distintivi"],["{0} von {1} Abzeichen erreicht. Tippe auf ein Abzeichen für Details.","{0} of {1} badges earned. Tap a badge for details.","{0} badges sur {1} obtenus. Touche un badge pour les détails.","{0} distintivi su {1} ottenuti. Tocca un distintivo per i dettagli."],["Erreicht am {0}","Earned on {0}","Obtenu le {0}","Ottenuto il {0}"],["Erreicht am","Earned on","Obtenu le","Ottenuto il"],["Fortschritt","Progress","Progression","Progresso"],["Status","Status","Statut","Stato"],["Noch nicht erreicht","Not earned yet","Pas encore obtenu","Non ancora ottenuto"],["Neues Abzeichen!","New badge!","Nouveau badge !","Nuovo distintivo!"],["{0} neue Abzeichen!","{0} new badges!","{0} nouveaux badges !","{0} nuovi distintivi!"],["Du findest sie in der Statistik im Ordner «Abzeichen».","You’ll find them in Stats in the “Badges” folder.","Tu les trouves dans les statistiques, dossier « Badges ».","Li trovi nelle statistiche, nella cartella «Distintivi»."],["Erster Schritt","First step","Premier pas","Primo passo"],["Trag deinen ersten Beutel ein.","Log your first pouch.","Note ton premier sachet.","Registra la tua prima bustina."],["Ehrlich dabei","Honest tracker","Toujours honnête","Sempre onesto"],["Trag an {0} verschiedenen Tagen ein.","Log on {0} different days.","Note sur {0} jours différents.","Registra in {0} giorni diversi."],["Volltreffer","Bullseye","En plein dans le mille","Centro pieno"],["Beende einen Tag im Limit.","Finish a day within your limit.","Termine une journée dans ta limite.","Chiudi una giornata entro il limite."],["Unter dem Radar","Under the radar","Sous le radar","Sotto il radar"],["Beende einen Tag mindestens {0} Beutel unter dem Limit.","Finish a day at least {0} pouches under the limit.","Termine une journée au moins {0} sachets sous la limite.","Chiudi una giornata almeno {0} bustine sotto il limite."],["{0}er-Serie","{0}-day streak","Série de {0}","Serie da {0}"],["{0} Tage am Stück im Plan.","{0} days in a row on plan.","{0} jours d’affilée dans le plan.","{0} giorni di fila nel piano."],["Wochen-Held","Week hero","Héros de la semaine","Eroe della settimana"],["Zwei Wochen stark","Two weeks strong","Deux semaines au top","Due settimane forte"],["Monats-Meister","Month master","Maître du mois","Maestro del mese"],["Willensstark","Strong-willed","Volonté de fer","Volontà di ferro"],["Überstehe dein erstes Verlangen.","Resist your first craving.","Surmonte ta première envie.","Supera la tua prima voglia."],["Drang-Bezwinger","Craving crusher","Dompteur d’envies","Domatore di voglie"],["Überstehe {0}-mal ein Verlangen.","Resist a craving {0} times.","Surmonte une envie {0} fois.","Supera una voglia {0} volte."],["Unaufhaltsam","Unstoppable","Inarrêtable","Inarrestabile"],["Kurz & knapp","Short & sweet","Court et efficace","Breve e intenso"],["{0} Beutel, die höchstens {1} Minuten drin waren.","{0} pouches that were in for at most {1} minutes.","{0} sachets gardés au maximum {1} minutes.","{0} bustine tenute al massimo {1} minuti."],["Spätstarter","Late starter","Démarrage tardif","Partenza tardiva"],["Ein Tag, an dem dein erster Beutel erst nach {0} Uhr kam.","A day when your first pouch came only after {0}:00.","Une journée où ton premier sachet n’est venu qu’après {0} h.","Un giorno in cui la prima bustina è arrivata solo dopo le {0}."],["Nachtruhe","Quiet night","Nuit calme","Notte tranquilla"],["Ein Tag, an dem dein letzter Beutel vor {0} Uhr war.","A day when your last pouch was before {0}:00.","Une journée où ton dernier sachet était avant {0} h.","Un giorno in cui l’ultima bustina è stata prima delle {0}."],["Woche {0} geschafft","Week {0} done","Semaine {0} réussie","Settimana {0} superata"],["Die ganze erste Planwoche im Limit.","The whole first plan week within limit.","Toute la première semaine du plan dans la limite.","Tutta la prima settimana del piano entro il limite."],["Halbzeit","Halfway","Mi-parcours","A metà strada"],["Die Hälfte deines Plans ist vorbei.","Half of your plan is behind you.","La moitié de ton plan est derrière toi.","Metà del tuo piano è alle spalle."],["Sparfuchs","Money saver","As de l’épargne","Risparmiatore"],["CHF {0} gespart.","CHF {0} saved.","CHF {0} économisés.","CHF {0} risparmiati."],["Goldene Dose","Golden can","Boîte dorée","Scatola d’oro"],["Frische Luft","Fresh air","Air frais","Aria fresca"],["Ein ganzer Tag ohne Snus.","A whole day without snus.","Une journée entière sans snus.","Una giornata intera senza snus."],["Gipfelstürmer","Summit climber","Conquérant des sommets","Conquistatore di vette"],["{0} Tage am Stück ohne Snus.","{0} days in a row without snus.","{0} jours d’affilée sans snus.","{0} giorni di fila senza snus."],["Ziel erreicht","Goal reached","Objectif atteint","Obiettivo raggiunto"],["Am Stopp-Datum den ganzen Tag snusfrei.","Snus-free all day on your stop date.","Sans snus toute la journée à ta date d’arrêt.","Senza snus tutto il giorno alla data di stop."],["Dein Weg zum Stopp","Your path to quitting","Ton chemin vers l’arrêt","La tua strada verso lo stop"],["Jede Station ist eine Woche. Die Zahl zeigt, wie viele Beutel pro Tag erlaubt sind.","Each stop is one week. The number shows how many pouches per day are allowed.","Chaque étape est une semaine. Le chiffre indique combien de sachets par jour sont permis.","Ogni tappa è una settimana. Il numero indica quante bustine al giorno sono permesse."],["Woche {0} · jetzt","Week {0} · now","Semaine {0} · maintenant","Settimana {0} · adesso"],["Woche {0}","Week {0}","Semaine {0}","Settimana {0}"],["{0} – {1} · {2} pro Tag","{0} – {1} · {2} per day","{0} – {1} · {2} par jour","{0} – {1} · {2} al giorno"],["Snusfrei!","Snus-free!","Sans snus !","Senza snus!"],["ab {0} · {1} pro Tag · ca. CHF {2} pro Monat gespart","from {0} · {1} per day · approx. CHF {2} saved per month","dès le {0} · {1} par jour · env. CHF {2} économisés par mois","dal {0} · {1} al giorno · circa CHF {2} risparmiati al mese"],["Plan, Darstellung und Daten findest du in den Einstellungen.","You’ll find plan, display and data in Settings.","Plan, affichage et données se trouvent dans les réglages.","Piano, aspetto e dati si trovano nelle impostazioni."],["Einstellungen öffnen","Open settings","Ouvrir les réglages","Apri le impostazioni"],["Dschungel","Jungle","Jungle","Giungla"],["Wüste","Desert","Désert","Deserto"],["Küste","Coast","Côte","Costa"],["Schneeberge","Snowy mountains","Montagnes enneigées","Montagne innevate"],["Gipfel","Summit","Sommet","Vetta"],["Sprache","Language","Langue","Lingua"],["Darstellung","Display","Affichage","Aspetto"],["Hell","Light","Clair","Chiaro"],["Dunkel","Dark","Sombre","Scuro"],["Automatisch","Automatic","Automatique","Automatico"],["«Automatisch» folgt der Einstellung deines Handys.","“Automatic” follows your phone’s setting.","« Automatique » suit le réglage de ton téléphone.","«Automatico» segue l’impostazione del telefono."],["Dein Plan","Your plan","Ton plan","Il tuo piano"],["Jetzt pro Tag (vor dem Plan)","Per day now (before plan)","Par jour maintenant (avant le plan)","Al giorno ora (prima del piano)"],["Start-Limit pro Tag","Starting limit per day","Limite de départ par jour","Limite iniziale al giorno"],["Start des Plans","Plan start","Début du plan","Inizio del piano"],["Snusfrei ab","Snus-free from","Sans snus dès le","Senza snus dal"],["Das Limit sinkt jede Woche gleichmässig, bis es in der letzten Woche bei 1 ist. Ab dem Stopp-Datum gilt 0.","The limit drops evenly every week until it reaches 1 in the last week. From the stop date it is 0.","La limite baisse chaque semaine de façon régulière jusqu’à 1 la dernière semaine. À partir de la date d’arrêt, c’est 0.","Il limite scende ogni settimana in modo regolare fino a 1 nell’ultima settimana. Dalla data di stop vale 0."],["Dein Snus","Your snus","Ton snus","Il tuo snus"],["Nikotin pro Beutel (mg)","Nicotine per pouch (mg)","Nicotine par sachet (mg)","Nicotina per bustina (mg)"],["Preis pro Dose (CHF)","Price per can (CHF)","Prix par boîte (CHF)","Prezzo per scatola (CHF)"],["Beutel pro Dose","Pouches per can","Sachets par boîte","Bustine per scatola"],["Früher pro Tag","Per day before","Par jour avant","Al giorno prima"],["Bitte eine gültige Zahl eingeben.","Please enter a valid number.","Merci d’entrer un nombre valide.","Inserisci un numero valido."],["Bitte ein Datum wählen.","Please pick a date.","Merci de choisir une date.","Scegli una data."],["Zwischen Start und Stopp sollte mindestens eine Woche liegen.","There should be at least one week between start and stop.","Il faut au moins une semaine entre le début et l’arrêt.","Tra inizio e stop ci deve essere almeno una settimana."],["Daten sichern","Back up data","Sauvegarder les données","Salva i dati"],["Deine Daten liegen nur auf diesem Gerät. Sichere sie ab und zu, oder hol sie aus einer anderen Version des Zählers.","Your data is only stored on this device. Back it up now and then, or bring it over from another version of the counter.","Tes données sont uniquement sur cet appareil. Sauvegarde-les de temps en temps ou récupère-les d’une autre version du compteur.","I tuoi dati sono solo su questo dispositivo. Salvali ogni tanto o importali da un’altra versione del contatore."],["Exportieren","Export","Exporter","Esporta"],["Kopieren","Copy","Copier","Copia"],["Datei laden","Load file","Charger un fichier","Carica file"],["Einfügen","Paste","Coller","Incolla"],["Importieren","Import","Importer","Importa"],["Hier die kopierten Daten einfügen","Paste the copied data here","Colle ici les données copiées","Incolla qui i dati copiati"],["Datei gespeichert.","File saved.","Fichier enregistré.","File salvato."],["In die Zwischenablage kopiert.","Copied to clipboard.","Copié dans le presse-papiers.","Copiato negli appunti."],["Kopieren ging nicht automatisch: Text oben markieren und kopieren.","Couldn’t copy automatically: select the text above and copy it.","La copie automatique a échoué : sélectionne le texte ci-dessus et copie-le.","Copia automatica non riuscita: seleziona il testo sopra e copialo."],["Das sind keine gültigen Zähler-Daten.","This isn’t valid counter data.","Ce ne sont pas des données valides du compteur.","Questi non sono dati validi del contatore."],["Import fertig: {0} Einträge übernommen, Plan und Einstellungen übernommen.","Import done: {0} entries added, plan and settings imported.","Import terminé : {0} entrées ajoutées, plan et réglages repris.","Importazione completata: {0} voci aggiunte, piano e impostazioni importati."],["Import fertig: {0} Einträge übernommen.","Import done: {0} entries added.","Import terminé : {0} entrées ajoutées.","Importazione completata: {0} voci aggiunte."],["Speichern auf diesem Gerät ist gerade nicht möglich.","Saving on this device isn’t possible right now.","L’enregistrement sur cet appareil est impossible pour le moment.","Al momento non è possibile salvare su questo dispositivo."],["Daten kopieren (für die eigene App)","Copy data (for your own app)","Copier les données (pour ta propre app)","Copia i dati (per la tua app)"],["Kopiert! In der eigenen App: Zahnrad → Daten sichern → Einfügen.","Copied! In your own app: gear → Back up data → Paste.","Copié ! Dans ta propre app : roue dentée → Sauvegarder les données → Coller.","Copiato! Nella tua app: ingranaggio → Salva i dati → Incolla."],["Automatisch kopieren ging nicht: Text markieren und kopieren.","Couldn’t copy automatically: select the text and copy it.","La copie automatique a échoué : sélectionne le texte et copie-le.","Copia automatica non riuscita: seleziona il testo e copialo."],["Wird geladen …","Loading …","Chargement …","Caricamento …"],["Deine Daten sind nur auf diesem Gerät gespeichert.","Your data is only stored on this device.","Tes données sont uniquement enregistrées sur cet appareil.","I tuoi dati sono salvati solo su questo dispositivo."],["Deine Daten sind in deinem Claude-Konto gespeichert, auf allen Geräten gleich.","Your data is stored in your Claude account, the same on all devices.","Tes données sont enregistrées dans ton compte Claude, identiques sur tous tes appareils.","I tuoi dati sono salvati nel tuo account Claude, uguali su tutti i dispositivi."],["Verbindung dauert … vorerst auf diesem Gerät gespeichert.","Connecting … saved on this device for now.","Connexion en cours … enregistré sur cet appareil pour l’instant.","Connessione in corso … per ora salvato su questo dispositivo."],["Sync gerade nicht möglich, auf diesem Gerät gespeichert.","Sync not possible right now, saved on this device.","Synchronisation impossible pour le moment, enregistré sur cet appareil.","Sincronizzazione non possibile ora, salvato su questo dispositivo."],["So rechnet die App","How the app calculates","Comment l’app calcule","Come calcola l’app"],["Gespart:","Saved:","Économisé :","Risparmiato:"],["Für jeden abgeschlossenen Tag seit Planstart: (Beutel vorher pro Tag − deine Beutel) × Preis pro Beutel. Der heutige Tag zählt ab Mitternacht.","For each finished day since the plan started: (pouches per day before − your pouches) × price per pouch. Today counts from midnight.","Pour chaque journée terminée depuis le début du plan : (sachets par jour avant − tes sachets) × prix par sachet. Aujourd’hui compte à partir de minuit.","Per ogni giornata conclusa dall’inizio del piano: (bustine al giorno prima − le tue bustine) × prezzo per bustina. Oggi conta da mezzanotte."],["Für jeden abgeschlossenen Tag seit {0} gilt: (früher pro Tag − deine Beutel) × Preis pro Beutel. Der heutige Tag zählt ab Mitternacht.","For each finished day since {0}: (per day before − your pouches) × price per pouch. Today counts from midnight.","Pour chaque journée terminée depuis le {0} : (par jour avant − tes sachets) × prix par sachet. Aujourd’hui compte à partir de minuit.","Per ogni giornata conclusa dal {0}: (al giorno prima − le tue bustine) × prezzo per bustina. Oggi conta da mezzanotte."],["Nikotin in Beuteln:","Nicotine in pouches:","Nicotine dans les sachets :","Nicotina nelle bustine:"],["Anzahl × mg pro Beutel.","Number × mg per pouch.","Nombre × mg par sachet.","Numero × mg per bustina."],["Geschätzt aufgenommen:","Estimated absorbed:","Absorbée (estimation) :","Assorbita (stima):"],["grobe Schätzung. Je länger ein Beutel drin ist, desto mehr Nikotin gibt er ab: etwa 14 % nach 5 Min, 32 % nach 15 Min, 41 % nach 25 Min. Echte Werte schwanken stark.","rough estimate. The longer a pouch is in, the more nicotine it releases: about 14 % after 5 min, 32 % after 15 min, 41 % after 25 min. Real values vary a lot.","estimation approximative. Plus un sachet reste en place, plus il libère de nicotine : environ 14 % après 5 min, 32 % après 15 min, 41 % après 25 min. Les valeurs réelles varient beaucoup.","stima approssimativa. Più a lungo resta in bocca una bustina, più nicotina rilascia: circa 14 % dopo 5 min, 32 % dopo 15 min, 41 % dopo 25 min. I valori reali variano molto."],["Diese App ersetzt keine medizinische Beratung. Hilfe beim Aufhören in der Schweiz: Rauchstopplinie 0848 000 181.","This app is not a substitute for medical advice. Help with quitting in Switzerland: Rauchstopplinie 0848 000 181.","Cette app ne remplace pas un avis médical. Aide pour arrêter en Suisse : ligne stop-tabac 0848 000 181.","Questa app non sostituisce un consiglio medico. Aiuto per smettere in Svizzera: linea stop tabacco 0848 000 181."],["Auf dem Handy: Link im Browser öffnen, dann «Teilen» und «Zum Home-Bildschirm».","On your phone: open the link in the browser, then “Share” and “Add to Home Screen”.","Sur le téléphone : ouvre le lien dans le navigateur, puis « Partager » et « Sur l’écran d’accueil ».","Sul telefono: apri il link nel browser, poi «Condividi» e «Aggiungi a Home»."],["Als App installieren","Install as app","Installer comme app","Installa come app"],["App öffnen","Open app","Ouvrir l’app","Apri app"],["Als App installieren: im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.","Install as app: choose “Install app” or “Add to Home screen” in the browser menu.","Installer comme app : choisis « Installer l’app » ou « Ajouter à l’écran d’accueil » dans le menu du navigateur.","Installa come app: nel menu del browser scegli «Installa app» o «Aggiungi a schermata Home»."],["Als App installieren: unten auf «Teilen» tippen, dann «Zum Home-Bildschirm».","Install as app: tap “Share” at the bottom, then “Add to Home Screen”.","Installer comme app : touche « Partager » en bas, puis « Sur l’écran d’accueil ».","Installa come app: tocca «Condividi» in basso, poi «Aggiungi a Home»."],["Installiert. Du findest den Zähler jetzt bei deinen Apps.","Installed. You’ll now find the counter among your apps.","Installé. Tu trouves maintenant le compteur parmi tes apps.","Installato. Ora trovi il contatore tra le tue app."],["Datenschutz","Privacy","Confidentialité","Privacy"],["· Keine Konten, kein Tracking, alles bleibt auf deinem Gerät.","· No accounts, no tracking, everything stays on your device.","· Pas de compte, pas de suivi, tout reste sur ton appareil.","· Nessun account, nessun tracciamento, tutto resta sul tuo dispositivo."],["So wird gerechnet:","How it’s calculated:","Comment c’est calculé :","Come si calcola:"],["So wird gezählt:","How it’s counted:","Comment c’est compté :","Come si conta:"],["So viel Geld hast du nicht für Snus ausgegeben, verglichen mit früher.","This is how much money you haven’t spent on snus compared to before.","Voici l’argent que tu n’as pas dépensé en snus par rapport à avant.","Ecco quanti soldi non hai speso in snus rispetto a prima."],["Früher hast du {0} Beutel pro Tag genommen. Ein Beutel kostet CHF {1} ÷ {2} =","You used to take {0} pouches per day. One pouch costs CHF {1} ÷ {2} =","Avant, tu prenais {0} sachets par jour. Un sachet coûte CHF {1} ÷ {2} =","Prima prendevi {0} bustine al giorno. Una bustina costa CHF {1} ÷ {2} ="],[". Für jeden abgeschlossenen Tag seit {0} gilt: ({1} − deine Beutel) × CHF {2}.",". For each finished day since {0}: ({1} − your pouches) × CHF {2}.",". Pour chaque journée terminée depuis le {0} : ({1} − tes sachets) × CHF {2}.",". Per ogni giornata conclusa dal {0}: ({1} − le tue bustine) × CHF {2}."],["Der heutige Tag zählt erst ab Mitternacht, weil er noch läuft. Nimmst du an einem Tag mehr als {0}, zählt er als {1}, nicht als Minus.","Today only counts from midnight because it’s still running. If you take more than {0} on a day, it counts as {1}, not as a minus.","Aujourd’hui ne compte qu’à partir de minuit, car la journée n’est pas finie. Si tu prends plus de {0} un jour, il compte pour {1}, pas en négatif.","Oggi conta solo da mezzanotte, perché la giornata non è finita. Se in un giorno ne prendi più di {0}, conta come {1}, non in negativo."],["Noch kein Tag abgeschlossen. Ab morgen siehst du hier den ersten Betrag.","No day finished yet. From tomorrow you’ll see the first amount here.","Aucune journée terminée. Dès demain, tu verras ici le premier montant.","Nessuna giornata conclusa. Da domani vedrai qui il primo importo."],["… {0} frühere Tage","… {0} earlier days","… {0} jours précédents","… {0} giorni precedenti"],["Total","Total","Total","Totale"],["So viele Tage hintereinander hast du höchstens so viele Beutel genommen, wie dein Plan erlaubt.","This many days in a row you took no more pouches than your plan allows.","Autant de jours d’affilée, tu n’as pas pris plus de sachets que ton plan ne le permet.","Per tanti giorni di fila non hai preso più bustine di quante il piano consenta."],["Von heute aus rückwärts zählt jeder Tag, an dem deine Beutel höchstens dem Tageslimit entsprachen. Heute zählt mit, solange du im Limit bist. Beim ersten Tag über dem Limit hört die Zählung auf, danach beginnt sie wieder bei 0.","Counting back from today, every day counts on which your pouches were at most the daily limit. Today counts as long as you stay within the limit. The count stops at the first day over the limit and then starts again at 0.","En remontant depuis aujourd’hui, chaque jour où tes sachets n’ont pas dépassé la limite compte. Aujourd’hui compte tant que tu restes dans la limite. Le compte s’arrête au premier jour au-dessus, puis repart de 0.","Andando a ritroso da oggi, conta ogni giorno in cui le tue bustine non hanno superato il limite. Oggi conta finché resti nel limite. Il conteggio si ferma al primo giorno oltre il limite e poi riparte da 0."],["{0} (heute)","{0} (today)","{0} (aujourd’hui)","{0} (oggi)"],["{0} von {1} ✓","{0} of {1} ✓","{0} sur {1} ✓","{0} su {1} ✓"],["{0} von {1} ✗","{0} of {1} ✗","{0} sur {1} ✗","{0} su {1} ✗"],["Noch keine Tage im Plan.","No days in the plan yet.","Pas encore de jours dans le plan.","Ancora nessun giorno nel piano."],["Aktuell am Stück","Current streak","Série actuelle","Serie attuale"],["Die Tage bis zu deinem Stopp-Datum. Ab dann ist dein Limit 0.","The days until your stop date. From then on your limit is 0.","Les jours jusqu’à ta date d’arrêt. Ensuite, ta limite est de 0.","I giorni fino alla tua data di stop. Da lì il tuo limite è 0."],["Noch","Still to go","Encore","Ancora"],["Snusfrei seit","Snus-free since","Sans snus depuis","Senza snus da"],["Wie oft du ein starkes Verlangen ausgehalten hast, ohne einen Snus zu nehmen.","How often you resisted a strong craving without taking snus.","Combien de fois tu as résisté à une forte envie sans prendre de snus.","Quante volte hai resistito a una forte voglia senza prendere snus."],["+1, wenn du «Überstanden +1» drückst oder den 5-Minuten-Timer mit «Geschafft!» beendest. Vertippt? Mit «−1 korrigieren» ziehst du einen ab.","+1 when you press “Resisted +1” or finish the 5-minute timer with “Done!”. Mis-tapped? “−1 correct” takes one off.","+1 quand tu appuies sur « Résisté +1 » ou termines le minuteur de 5 minutes avec « Réussi ! ». Erreur ? « −1 corriger » en retire un.","+1 quando premi «Resistito +1» o chiudi il timer di 5 minuti con «Fatto!». Errore? «−1 correggi» ne toglie uno."],["Jedes Mal, wenn du einen Drang aushältst, wird die Gewohnheit schwächer.","Every time you ride out a craving, the habit gets weaker.","Chaque fois que tu résistes à une envie, l’habitude s’affaiblit.","Ogni volta che resisti a una voglia, l’abitudine si indebolisce."],["Insgesamt","In total","Au total","In tutto"],["Alle Beutel, die du im gewählten Zeitraum ({0}) eingetragen hast.","All pouches you logged in the selected period ({0}).","Tous les sachets que tu as notés pendant la période choisie ({0}).","Tutte le bustine registrate nel periodo scelto ({0})."],["Wie viele Beutel du im Schnitt pro Tag genommen hast.","How many pouches you took per day on average.","Combien de sachets tu as pris en moyenne par jour.","Quante bustine hai preso in media al giorno."],["Beutel im Zeitraum ÷ Anzahl Tage bis heute. Tage in der Zukunft zählen nicht.","Pouches in the period ÷ number of days up to today. Future days don’t count.","Sachets de la période ÷ nombre de jours jusqu’à aujourd’hui. Les jours futurs ne comptent pas.","Bustine nel periodo ÷ numero di giorni fino a oggi. I giorni futuri non contano."],["÷ Tage","÷ days","÷ jours","÷ giorni"],["Ø pro Tag","Avg. per day","Moy. par jour","Media al giorno"],["So viele Beutel erlaubt dein Plan an diesem Tag. Das Limit sinkt jede Woche, bis es am Stopp-Datum 0 ist. Den ganzen Plan siehst du über die Fahne oben rechts.","This is how many pouches your plan allows on this day. The limit drops every week until it is 0 on the stop date. You can see the whole plan via the flag at the top right.","Voici combien de sachets ton plan permet ce jour-là. La limite baisse chaque semaine jusqu’à 0 à la date d’arrêt. Tu vois tout le plan avec le drapeau en haut à droite.","Ecco quante bustine il tuo piano consente quel giorno. Il limite scende ogni settimana fino a 0 alla data di stop. Vedi tutto il piano con la bandierina in alto a destra."],["So viel Nikotin steckte in allen Beuteln zusammen. Dein Körper nimmt davon nur einen Teil auf, siehe «geschätzt aufgenommen».","This is how much nicotine was in all the pouches together. Your body only absorbs part of it, see “estimated absorbed”.","Voici la nicotine contenue dans tous les sachets réunis. Ton corps n’en absorbe qu’une partie, voir « absorbée (estimation) ».","Ecco quanta nicotina c’era in tutte le bustine insieme. Il tuo corpo ne assorbe solo una parte, vedi «assorbita (stima)»."],["× Nikotin pro Beutel","× nicotine per pouch","× nicotine par sachet","× nicotina per bustina"],["Geschätzt aufgenommen","Estimated absorbed","Absorbée (estimation)","Assorbita (stima)"],["Eine","A","Une","Una"],["grobe Schätzung","rough estimate","estimation approximative","stima approssimativa"],[", wie viel Nikotin dein Körper wirklich aufgenommen hat."," of how much nicotine your body actually absorbed."," de la nicotine réellement absorbée par ton corps."," di quanta nicotina il tuo corpo ha davvero assorbito."],["Ein Beutel gibt sein Nikotin nach und nach ab, je länger er drin ist, desto mehr. Für jeden Beutel: {0} mg × Anteil je nach Dauer. Dann wird alles zusammengezählt.","A pouch releases its nicotine gradually, the longer it’s in, the more. For each pouch: {0} mg × share depending on duration. Then everything is added up.","Un sachet libère sa nicotine peu à peu, plus il reste longtemps, plus il en libère. Pour chaque sachet : {0} mg × part selon la durée. Puis tout est additionné.","Una bustina rilascia la nicotina poco a poco: più resta in bocca, più ne rilascia. Per ogni bustina: {0} mg × quota secondo la durata. Poi si somma tutto."],["{0} Min drin","{0} min in","{0} min en bouche","{0} min in bocca"],["Total im Zeitraum","Total in period","Total sur la période","Totale nel periodo"],["Echte Werte hängen von Sorte, Speichel und Lage im Mund ab und können stark abweichen. Verlässlich ist nur «Nikotin in Beuteln».","Real values depend on the product, saliva and position in the mouth and can differ a lot. Only “nicotine in pouches” is reliable.","Les valeurs réelles dépendent du produit, de la salive et de la position en bouche et peuvent beaucoup varier. Seule la « nicotine dans les sachets » est fiable.","I valori reali dipendono dal prodotto, dalla saliva e dalla posizione in bocca e possono variare molto. Affidabile è solo la «nicotina nelle bustine»."],["Wie lange ein Beutel im Schnitt drin war.","How long a pouch was in on average.","Combien de temps un sachet est resté en moyenne.","Quanto è rimasta in bocca in media una bustina."],["Minuten total","Total minutes","Minutes au total","Minuti totali"],["÷ Beutel","÷ pouches","÷ sachets","÷ bustine"],["Ø Dauer","Avg. duration","Durée moy.","Durata media"],["An wie vielen Tagen im Zeitraum du höchstens so viele Beutel genommen hast, wie dein Plan erlaubt. Gezählt werden nur Tage bis heute.","On how many days in the period you took no more pouches than your plan allows. Only days up to today count.","Le nombre de jours de la période où tu n’as pas pris plus de sachets que ton plan ne le permet. Seuls les jours jusqu’à aujourd’hui comptent.","In quanti giorni del periodo non hai preso più bustine di quante il piano consenta. Contano solo i giorni fino a oggi."],["Im Limit","Within limit","Dans la limite","Nel limite"],["Tage bis heute","Days up to today","Jours jusqu’à aujourd’hui","Giorni fino a oggi"],["Anteil","Share","Part","Quota"],["So viel haben die Beutel an diesem Tag gekostet.","This is what the pouches cost on this day.","Voici ce que les sachets ont coûté ce jour-là.","Ecco quanto sono costate le bustine quel giorno."],["Ausgegeben","Spent","Dépensé","Speso"],["× Preis pro Beutel","× price per pouch","× prix par sachet","× prezzo per bustina"],["Deine Coins","Your coins","Tes coins","I tuoi coin"],["Info zu Coins","Info about coins","Info sur les coins","Info sui coin"],["Kategorie","Category","Catégorie","Categoria"],["Themen","Themes","Thèmes","Temi"],["Dosen","Cans","Boîtes","Scatole"],["Profilbild","Avatar","Avatar","Avatar"],["App-Icon","App icon","Icône","Icona"],["Ändert die Akzentfarbe der ganzen App.","Changes the accent colour of the whole app.","Change la couleur d’accent de toute l’app.","Cambia il colore principale di tutta l’app."],["Ändert das Aussehen der Dose auf der Startseite.","Changes the look of the can on the home screen.","Change l’apparence de la boîte sur l’écran d’accueil.","Cambia l’aspetto della scatola nella schermata iniziale."],["Dein Profilbild oben links und im Shop.","Your avatar at the top left and in the shop.","Ton avatar en haut à gauche et dans la boutique.","Il tuo avatar in alto a sinistra e nel negozio."],["Das Bild der App, zum Beispiel im Browser-Tab und in der Desktop-App.","The app’s picture, e.g. in the browser tab and in the desktop app.","L’image de l’app, par ex. dans l’onglet du navigateur et dans l’app de bureau.","L’immagine dell’app, ad es. nella scheda del browser e nell’app desktop."],["Aktiv","Active","Actif","Attivo"],["Verwenden","Use","Utiliser","Usa"],["Kaufen","Buy","Acheter","Compra"],["Gekauft!","Bought!","Acheté !","Acquistato!"],["Für","Buy for","Acheter pour","Comprare per"],["kaufen? Danach hast du noch {0} Coins.","? You’ll have {0} coins left.","? Il te restera {0} coins.","? Ti resteranno {0} coin."],["Dir fehlen noch","You still need","Il te manque encore","Ti mancano ancora"],[". Tippe oben im Shop auf das i, um zu sehen, wie du Coins verdienst.",". Tap the i at the top of the shop to see how to earn coins.",". Touche le i en haut de la boutique pour voir comment gagner des coins.",". Tocca la i in alto nel negozio per vedere come guadagnare coin."],["ist jetzt aktiv. Viel Spass!","is now active. Have fun!","est maintenant actif. Amuse-toi bien !","ora è attivo. Divertiti!"],["Coins","Coins","Coins","Coin"],["Coins verdienst du automatisch, wenn du deinem Plan folgst. Ausgeben kannst du sie im Shop für Farbthemen, Dosen-Designs, Profilbilder und App-Icons.","You earn coins automatically by following your plan. You can spend them in the shop on colour themes, can designs, avatars and app icons.","Tu gagnes des coins automatiquement en suivant ton plan. Tu peux les dépenser dans la boutique pour des thèmes, des designs de boîte, des avatars et des icônes.","Guadagni coin automaticamente seguendo il tuo piano. Puoi spenderli nel negozio per temi, design delle scatole, avatar e icone."],["So verdienst du Coins:","How to earn coins:","Comment gagner des coins :","Come guadagnare coin:"],["Startbonus","Starting bonus","Bonus de départ","Bonus iniziale"],["Jeder fertige Tag im Limit","Each finished day within limit","Chaque journée terminée dans la limite","Ogni giornata conclusa nel limite"],["Jeder Beutel unter dem Tageslimit","Each pouch below the daily limit","Chaque sachet sous la limite du jour","Ogni bustina sotto il limite giornaliero"],["Verlangen überstanden (max. {0} pro Tag) ({1}×)","Cravings resisted (max. {0} per day) ({1}×)","Envies surmontées (max. {0} par jour) ({1}×)","Voglie superate (max. {0} al giorno) ({1}×)"],["Verlangen überstanden (max. {0} pro Tag)","Cravings resisted (max. {0} per day)","Envies surmontées (max. {0} par jour)","Voglie superate (max. {0} al giorno)"],["Snusfreier Tag","Snus-free day","Journée sans snus","Giornata senza snus"],["Jedes Abzeichen","Each badge","Chaque badge","Ogni distintivo"],["Deine Rechnung:","Your calculation:","Ton calcul :","Il tuo calcolo:"],["Tage im Limit ({0}×)","Days within limit ({0}×)","Jours dans la limite ({0}×)","Giorni nel limite ({0}×)"],["Beutel unter dem Limit ({0}×)","Pouches below limit ({0}×)","Sachets sous la limite ({0}×)","Bustine sotto il limite ({0}×)"],["Snusfreie Tage ({0}×)","Snus-free days ({0}×)","Jours sans snus ({0}×)","Giorni senza snus ({0}×)"],["Abzeichen ({0}×)","Badges ({0}×)","Badges ({0}×)","Distintivi ({0}×)"],["Verdient","Earned","Gagné","Guadagnato"],["Ausgegeben im Shop","Spent in shop","Dépensé en boutique","Speso nel negozio"],["Kontostand","Balance","Solde","Saldo"],["Gezählt werden nur abgeschlossene Tage seit Planstart. Coins gibt es nicht für echtes Geld, man kann sie nur verdienen.","Only finished days since the plan started count. Coins can’t be bought with real money, only earned.","Seules les journées terminées depuis le début du plan comptent. Les coins ne s’achètent pas avec de l’argent réel, ils se gagnent.","Contano solo le giornate concluse dall’inizio del piano. I coin non si comprano con soldi veri, si guadagnano soltanto."],["Pfefferminz","Peppermint","Menthe poivrée","Menta piperita"],["Ozean","Ocean","Océan","Oceano"],["Lavendel","Lavender","Lavande","Lavanda"],["Sonnenuntergang","Sunset","Coucher de soleil","Tramonto"],["Kirsche","Cherry","Cerise","Ciliegia"],["Wald","Forest","Forêt","Bosco"],["Mitternacht","Midnight","Minuit","Mezzanotte"],["Gold","Gold","Or","Oro"],["Klassisch","Classic","Classique","Classico"],["Zuckerwatte","Candy floss","Barbe à papa","Zucchero filato"],["Holz","Wood","Bois","Legno"],["Retro","Retro","Rétro","Retrò"],["Galaxie","Galaxy","Galaxie","Galassia"],["Minzblatt","Mint leaf","Feuille de menthe","Foglia di menta"],["Frosch","Frog","Grenouille","Rana"],["Affe","Monkey","Singe","Scimmia"],["Krabbe","Crab","Crabe","Granchio"],["Tukan","Toucan","Toucan","Tucano"],["Schildkröte","Turtle","Tortue","Tartaruga"],["Kamel","Camel","Chameau","Cammello"],["Schneehase","Snow hare","Lièvre variable","Lepre bianca"],["Papagei","Parrot","Perroquet","Pappagallo"],["Delfin","Dolphin","Dauphin","Delfino"],["Murmeltier","Marmot","Marmotte","Marmotta"],["Steinbock","Ibex","Bouquetin","Stambecco"],["Eule","Owl","Chouette","Gufo"],["Nacht","Night","Nuit","Notte"],["Rosa","Pink","Rose","Rosa"],["Regenbogen","Rainbow","Arc-en-ciel","Arcobaleno"]];
+const DATES={de:{wd:[...WD],mo:[...MO],mol:[...MOL]},
+ en:{wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],mo:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],mol:['January','February','March','April','May','June','July','August','September','October','November','December']},
+ fr:{wd:['dim','lun','mar','mer','jeu','ven','sam'],mo:['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],mol:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']},
+ it:{wd:['dom','lun','mar','mer','gio','ven','sab'],mo:['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mol:['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre']}};
+const curLang=()=>LANGS[S.set.lang]?S.set.lang:'de';
+let LP={ex:{},pats:[]},appliedLang=null,everNonDe=false,DATEFIX=null;
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function compileLang(l){
+  const col={en:1,fr:2,it:3}[l],ex={},pats=[];if(!col)return{ex,pats};
+  for(const r of I18R){const k=r[0],v=r[col];if(!k.includes('{0}')){ex[k]=v;continue}
+    const parts=k.split(/\{(\d)\}/),ord=[];let re='^';parts.forEach((p,i)=>{if(i%2){re+='(.+?)';ord.push(+p)}else re+=reEsc(p)});
+    pats.push({re:new RegExp(re+'$'),v,ord,len:k.length})}
+  pats.sort((a,b)=>b.len-a.len);return{ex,pats};
+}
+function tr(s){
+  if(appliedLang==='de'||!appliedLang)return s;
+  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),core=m[2];if(!core)return s;
+  let o=LP.ex[core];
+  if(o===undefined){for(const p of LP.pats){const r=p.re.exec(core);if(r){o=p.v.replace(/\{(\d)\}/g,(x,n)=>{const c=r[p.ord.indexOf(+n)+1]??'';return/[A-Za-zÄÖÜäöü]{3}/.test(c)&&c.length<core.length?tr(c):c});break}}}
+  if(o===undefined)o=core;
+  if(DATEFIX)o=o.replace(DATEFIX,'$1 ');
+  return m[1]+o+m[3];
+}
+const TXT=new WeakMap(),ATT=new WeakMap();
+function trText(n){const p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE'||p.nodeName==='TEXTAREA')return;const v=n.nodeValue;let r=TXT.get(n);if(!r||v!==r.out)r={src:v};const o=tr(r.src);r.out=o;TXT.set(n,r);if(o!==v)n.nodeValue=o}
+function trEl(el){if(!el.hasAttribute)return;for(const a of['aria-label','placeholder','title']){if(!el.hasAttribute(a))continue;const v=el.getAttribute(a),m=ATT.get(el)||{};let r=m[a];if(!r||v!==r.out)r={src:v};const o=tr(r.src);r.out=o;m[a]=r;ATT.set(el,m);if(o!==v)el.setAttribute(a,o)}}
+function trTree(root){if(!root)return;if(root.nodeType===3)return trText(root);if(root.nodeType!==1)return;trEl(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3)trText(n);else trEl(n)}}
+new MutationObserver(ms=>{if(!everNonDe)return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(trTree);else if(m.type==='characterData')trText(m.target);else trEl(m.target)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','placeholder','title']});
+function syncLang(){
+  const l=curLang();
+  document.querySelectorAll('#langSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
+  if(l===appliedLang)return;
+  appliedLang=l;if(l!=='de')everNonDe=true;
+  const D=DATES[l];WD.splice(0,7,...D.wd);MO.splice(0,12,...D.mo);MOL.splice(0,12,...D.mol);
+  LP=compileLang(l);DATEFIX=l==='de'?null:new RegExp('(\\b\\d{1,2})\\. (?=(?:'+D.mo.map(reEsc).join('|')+'))','g');
+  document.documentElement.lang={de:'de-CH',en:'en',fr:'fr-CH',it:'it-CH'}[l];
+  document.title=tr('Snus-Zähler');
+  if(everNonDe)setTimeout(()=>trTree(document.body),0);
+}
+$('#langSeg').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;S.set.lang=b.dataset.l;save();renderAll()};
+
+/* ---------- Info-Knöpfe ---------- */
+const _S=()=>typeof START==='function'?START():START,_E=()=>typeof STOP==='function'?STOP():STOP;
+const _dm=d=>d.getDate()+'.'+(d.getMonth()+1)+'.',_dmL=d=>d.getDate()+'. '+MO[d.getMonth()];
+const PCT={5:.14,10:.24,15:.32,20:.37,25:.41};
+let SV={};
+const row=(a,b,t)=>`<div${t?' class="tot"':''}><span>${a}</span><span>${b}</span></div>`;
+function infoHTML(k){
+  const s=set(),p=ppb(),T=today;
+  switch(k){
+  case 'saved':{const ds=[];let tot=0,rows='';for(let x=new Date(_S());diff(x,T)<0;x=addDays(x,1))ds.push(x);
+    ds.forEach(x=>{tot+=Math.max(0,s.base-cnt(x))*p});
+    ds.slice(-7).forEach(x=>{const c=cnt(x);rows+=row(`${WD[x.getDay()]} ${_dm(x)}: (${s.base} − ${c}) × ${p.toFixed(2)}`,chf(Math.max(0,s.base-c)*p))});
+    return['Gespart',`<p>So viel Geld hast du nicht für Snus ausgegeben, verglichen mit früher.</p><p><strong>So wird gerechnet:</strong> Früher hast du ${s.base} Beutel pro Tag genommen. Ein Beutel kostet CHF ${(+s.price).toFixed(2)} ÷ ${s.per} = <strong>CHF ${p.toFixed(2)}</strong>. Für jeden abgeschlossenen Tag seit ${_dmL(_S())} gilt: (${s.base} − deine Beutel) × CHF ${p.toFixed(2)}.</p><p>Der heutige Tag zählt erst ab Mitternacht, weil er noch läuft. Nimmst du an einem Tag mehr als ${s.base}, zählt er als 0, nicht als Minus.</p>`+(ds.length?`<div class="calc">${ds.length>7?row('… '+(ds.length-7)+' frühere Tage',''):''}${rows}${row('Total',chf(tot),1)}</div>`:'<div class="calc">Noch kein Tag abgeschlossen. Ab morgen siehst du hier den ersten Betrag.</div>')]}
+  case 'streak':{let rows='';for(let i=6;i>=0;i--){const x=addDays(T,-i);if(diff(x,_S())<0)continue;const c=cnt(x),l=limit(x);rows+=row(`${WD[x.getDay()]} ${_dm(x)}${i===0?' (heute)':''}`,`${c} von ${l} ${c<=l?'✓':'✗'}`)}
+    return['Tage am Stück im Plan',`<p>So viele Tage hintereinander hast du höchstens so viele Beutel genommen, wie dein Plan erlaubt.</p><p><strong>So wird gezählt:</strong> Von heute aus rückwärts zählt jeder Tag, an dem deine Beutel höchstens dem Tageslimit entsprachen. Heute zählt mit, solange du im Limit bist. Beim ersten Tag über dem Limit hört die Zählung auf, danach beginnt sie wieder bei 0.</p><div class="calc">${rows||'Noch keine Tage im Plan.'}${row('Aktuell am Stück',$('#streak').textContent+' Tage',1)}</div>`]}
+  case 'left':{const t=diff(_E(),T);return['Tage bis snusfrei',`<p>Die Tage bis zu deinem Stopp-Datum. Ab dann ist dein Limit 0.</p><div class="calc">${row('Heute',_dmL(T))}${row('Snusfrei ab',_dmL(_E()))}${row(t>0?'Noch':'Snusfrei seit',(t>0?t:-t+1)+' Tage',1)}</div>`]}
+  case 'res':{let tot=0;for(const v of Object.values(S.days))tot+=v.r||0;return['Verlangen überstanden',`<p>Wie oft du ein starkes Verlangen ausgehalten hast, ohne einen Snus zu nehmen.</p><p><strong>So wird gezählt:</strong> +1, wenn du «Überstanden +1» drückst oder den 5-Minuten-Timer mit «Geschafft!» beendest. Vertippt? Mit «−1 korrigieren» ziehst du einen ab.</p><p>Jedes Mal, wenn du einen Drang aushältst, wird die Gewohnheit schwächer.</p><div class="calc">${row('Heute',(dayOf(key(T)).r||0)+'×')}${row('Insgesamt',tot+'×',1)}</div>`]}
+  case 'coins':{const k=computeCoins();return['Coins',`<p>Coins verdienst du automatisch, wenn du deinem Plan folgst. Ausgeben kannst du sie im Shop für Farbthemen, Dosen-Designs, Profilbilder und App-Icons.</p><p><strong>So verdienst du Coins:</strong></p><div class="calc">${row('Startbonus','50')}${row('Jeder fertige Tag im Limit','+10')}${row('Jeder Beutel unter dem Tageslimit','+3')}${row('Verlangen überstanden (max. 5 pro Tag)','+3')}${row('Snusfreier Tag','+25')}${row('Jedes Abzeichen','+25')}</div><p><strong>Deine Rechnung:</strong></p><div class="calc">${k.parts.map(p=>row(p[0]+(p[0]==='Startbonus'?'':' ('+p[1]+'×)'),'+'+p[1]*p[2])).join('')}${row('Verdient',k.earned,1)}${row('Ausgegeben im Shop','−'+k.spent)}${row('Kontostand',Math.max(0,k.bal),1)}</div><p class="small muted">Gezählt werden nur abgeschlossene Tage seit Planstart. Coins gibt es nicht für echtes Geld, man kann sie nur verdienen.</p>`]}
+  case 'n':return['Beutel',`<p>Alle Beutel, die du im gewählten Zeitraum (${SV.label}) eingetragen hast.</p><div class="calc">${row('Beutel',SV.n,1)}</div>`];
+  case 'avg':return['Ø Beutel pro Tag',`<p>Wie viele Beutel du im Schnitt pro Tag genommen hast.</p><p><strong>So wird gerechnet:</strong> Beutel im Zeitraum ÷ Anzahl Tage bis heute. Tage in der Zukunft zählen nicht.</p><div class="calc">${row('Beutel',SV.n)}${row('÷ Tage',SV.days)}${row('Ø pro Tag',SV.days?(SV.n/SV.days).toFixed(1):'0',1)}</div>`];
+  case 'lim':return['Limit an dem Tag',`<p>So viele Beutel erlaubt dein Plan an diesem Tag. Das Limit sinkt jede Woche, bis es am Stopp-Datum 0 ist. Den ganzen Plan siehst du über die Fahne oben rechts.</p><div class="calc">${row('Limit',SV.lim,1)}</div>`];
+  case 'mgIn':return['Nikotin in Beuteln',`<p>So viel Nikotin steckte in allen Beuteln zusammen. Dein Körper nimmt davon nur einen Teil auf, siehe «geschätzt aufgenommen».</p><div class="calc">${row('Beutel',SV.n)}${row('× Nikotin pro Beutel',s.mg+' mg')}${row('Total',fmtMg(SV.mgIn),1)}</div>`];
+  case 'mgAbs':return['Geschätzt aufgenommen',`<p>Eine <strong>grobe Schätzung</strong>, wie viel Nikotin dein Körper wirklich aufgenommen hat.</p><p><strong>So wird gerechnet:</strong> Ein Beutel gibt sein Nikotin nach und nach ab, je länger er drin ist, desto mehr. Für jeden Beutel: ${s.mg} mg × Anteil je nach Dauer. Dann wird alles zusammengezählt.</p><div class="calc">${DURS.map(m=>row(m+' Min drin',Math.round(PCT[m]*100)+' % ≈ '+absorbed(m).toFixed(1)+' mg')).join('')}${row('Total im Zeitraum',fmtMg(SV.mgAbs),1)}</div><p class="small muted">Echte Werte hängen von Sorte, Speichel und Lage im Mund ab und können stark abweichen. Verlässlich ist nur «Nikotin in Beuteln».</p>`];
+  case 'dur':return['Ø Dauer im Mund',`<p>Wie lange ein Beutel im Schnitt drin war.</p><div class="calc">${row('Minuten total',SV.sumD+' Min')}${row('÷ Beutel',SV.n)}${row('Ø Dauer',SV.n?Math.round(SV.sumD/SV.n)+' Min':'–',1)}</div>`];
+  case 'inLim':return['Tage im Limit',`<p>An wie vielen Tagen im Zeitraum du höchstens so viele Beutel genommen hast, wie dein Plan erlaubt. Gezählt werden nur Tage bis heute.</p><div class="calc">${row('Im Limit',SV.inLim)}${row('Tage bis heute',SV.days)}${row('Anteil',SV.days?Math.round(SV.inLim/SV.days*100)+' %':'–',1)}</div>`];
+  case 'spent':return['Ausgegeben',`<p>So viel haben die Beutel an diesem Tag gekostet.</p><div class="calc">${row('Beutel',SV.n)}${row('× Preis pro Beutel','CHF '+p.toFixed(2))}${row('Total',chf(SV.n*p),1)}</div>`];
+  }
+}
+function openInfo(k){const r=infoHTML(k);if(!r)return;$('#infoT').textContent=r[0];$('#infoB').innerHTML=r[1];$('#info').classList.add('on');setTimeout(()=>$('#infoOk').focus(),50)}
+const closeInfo=()=>$('#info').classList.remove('on');
+document.addEventListener('click',e=>{const b=e.target.closest('.ib');if(b)openInfo(b.dataset.i)});
+$('#infoOk').onclick=closeInfo;$('#info').onclick=e=>{if(e.target.id==='info')closeInfo()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeInfo()});
+
+/* ---------- Timer ---------- */
+let cEnd=0,cInt=null;
+function tick(){
+  const left=Math.max(0,cEnd-Date.now()),el=300000-left,s=Math.ceil(left/1000);
+  $('#clock').textContent=Math.floor(s/60)+':'+pad(s%60);
+  const ph=(el/1000)%10<4,b=$('#breath');b.classList.toggle('in',ph);b.classList.toggle('out',!ph);
+  $('#cue').textContent=left?(ph?'Einatmen …':'Langsam ausatmen …'):'Geschafft! Der Drang ist jetzt meist vorbei.';
+  if(!left){clearInterval(cInt);$('#cdone').hidden=false}
+}
+$('#cstart').onclick=()=>{cEnd=Date.now()+300000;$('#crave').classList.add('on');$('#cdone').hidden=true;tick();cInt=setInterval(tick,250)};
+const cClose=()=>{clearInterval(cInt);$('#crave').classList.remove('on')};
+$('#cstop').onclick=cClose;
+$('#cdone').onclick=()=>{change(today,d=>{d.r++});cClose()};
+
+const roll=()=>{const t=mid(new Date());if(diff(t,today)!==0){const wasT=diff(view,today)===0;today=t;if(wasT)view=t;renderAll()}else renderActive()};
+setInterval(roll,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)roll()});
+addEventListener('storage',e=>{if(e.key===LS){try{S=norm(JSON.parse(e.newValue||'null'))}catch(x){}renderAll()}});
+renderAll();
+
+/* ---------- Installieren & offline ---------- */
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#inst').hidden=false});
+$('#inst').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('#inst').hidden=true};
+addEventListener('appinstalled',()=>{$('#inst').hidden=true;$('#installHint').textContent='Installiert. Du findest den Zähler jetzt bei deinen Apps.'});
+if(!standalone){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('#installHint').textContent=ios?'Als App installieren: unten auf «Teilen» tippen, dann «Zum Home-Bildschirm».':'Als App installieren: im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.';
+}
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
