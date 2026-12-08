@@ -1,6 +1,6 @@
 // Snus-Zähler: macht die App offline nutzbar.
 // Bei einer neuen Version die Nummer erhöhen, damit Handys die neuen Dateien laden.
-const CACHE = 'snus-zaehler-v1';
+const CACHE = 'snus-zaehler-v2';
 const SHELL = [
   './',
   './index.html',
@@ -10,10 +10,10 @@ const SHELL = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './fonts/nunito-600.woff2',
-  './fonts/nunito-700.woff2',
-  './fonts/nunito-800.woff2',
-  './fonts/nunito-900.woff2'
+  './nunito-600.woff2',
+  './nunito-700.woff2',
+  './nunito-800.woff2',
+  './nunito-900.woff2'
 ];
 
 self.addEventListener('install', (e) => {
