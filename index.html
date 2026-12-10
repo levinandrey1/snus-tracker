@@ -1485,9 +1485,11 @@ async function onAuth(u){
   try{
     fbBusy=true;renderAcc();
     const snap=await F.getDoc(ref);
-    if(snap.exists()){const R=norm(JSON.parse(snap.data().d||'null'));const hasLocal=Object.values(S.days).some(d=>(d.e||[]).length||d.r);S=hasLocal?mergeData(R,S):R;if(!hasLocal)S.set={...R.set}}
+    /* Jedes Konto hat nur seine eigenen Daten: Daten vom Gerät werden nicht ins Konto übernommen */
+    if(snap.exists())S=norm(JSON.parse(snap.data().d||'null'));
+    else S={days:{},set:{...DEF,lang:S.set.lang,cur:S.set.cur}};
     try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
-    await fbWrite();renderAll();if(S.set.onb){const o=$('#onb');if(o)o.hidden=true}
+    await fbWrite();renderAll();if(S.set.onb){const o=$('#onb');if(o)o.hidden=true}else if(typeof maybeOnboard==='function'){onbShown=false;maybeOnboard()}
     fbUnsub=F.onSnapshot(ref,s=>{if(s.metadata.hasPendingWrites||!s.exists())return;const d=s.data();if(d.w===fbWid)return;
       const R=norm(JSON.parse(d.d||'null'));S=R;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}fbLast=Date.now();renderAll();renderAcc()});
   }catch(e){accMsg('Synchronisieren hat nicht geklappt. Deine Daten bleiben auf diesem Gerät gespeichert.',true)}
@@ -1503,7 +1505,7 @@ async function signOutAcc(){
 }
 async function deleteAcc(){
   if(!confirmAcc('Dein Konto und alle gespeicherten Daten in der Cloud werden endgültig gelöscht. Das kann man nicht rückgängig machen.'))return;
-  try{const u=fbUser;if(fbUnsub){fbUnsub();fbUnsub=null}await fb.F.deleteDoc(userRef(u));await fb.A.deleteUser(u);accMsg('Dein Konto wurde gelöscht.')}catch(e){accMsg(accErr(e),true)}
+  try{const u=fbUser;if(fbUnsub){fbUnsub();fbUnsub=null}await fb.F.deleteDoc(userRef(u));await fb.A.deleteUser(u);S={days:{},set:{...DEF,lang:S.set.lang,cur:S.set.cur}};save();renderAll();accMsg('Dein Konto wurde gelöscht.')}catch(e){accMsg(accErr(e),true)}
 }
 function confirmAcc(t){return confirm(tr(t))}
 function renderAcc(){
