@@ -1,0 +1,12 @@
+{
+  "appId": "ch.canless.app",
+  "appName": "Canless",
+  "webDir": "www",
+  "backgroundColor": "#22a04b",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#22a04b", "showSpinner": false },
+    "LocalNotifications": { "smallIcon": "ic_stat_canless", "iconColor": "#0e9f8e" }
+  }
+}

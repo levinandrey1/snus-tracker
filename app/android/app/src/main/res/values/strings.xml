@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Canless</string>
+    <string name="title_activity_main">Canless</string>
+    <string name="package_name">ch.canless.app</string>
+    <string name="custom_url_scheme">ch.canless.app</string>
+    <string name="widget_desc">Serie und gespartes Geld</string>
+    <string name="widget_neutral_desc">Nur dein Krebs und der Tag</string>
+</resources>
