@@ -1,6 +1,6 @@
 // Canless: macht die App offline nutzbar.
 // Bei einer neuen Version die Nummer erhöhen, damit Handys die neuen Dateien laden.
-const CACHE = 'snus-zaehler-v38';
+const CACHE = 'snus-zaehler-v39';
 const SHELL = [
   './',
   './index.html',
