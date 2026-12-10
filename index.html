@@ -107,10 +107,23 @@ button.mnode:focus-visible{outline:3px solid var(--b);outline-offset:3px}
 .gatefoot a{color:var(--t,#0e9f8e)}
 .gatewait{text-align:center;color:var(--mut,#6f7c89)}
 .gate #accBody>p.sub:first-child{display:none}
-.tourhole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(10,20,25,.62);transition:all .25s;pointer-events:none}
-.tourbox{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:20px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.tourbox h3{font-size:19px;margin:2px 0 6px}.tourbox p{margin:0 0 12px;font-size:15px}
-.tourbox .row{display:flex;gap:8px}.tourbox .row button{flex:1}
+.tour{touch-action:none;overscroll-behavior:none}
+.tourhole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(6,14,18,.74);transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1),width .35s,height .35s;pointer-events:none}
+.tourhole::after{content:"";position:absolute;inset:-4px;border-radius:24px;border:2.5px solid var(--t);animation:tourpulse 1.8s ease-out infinite}
+@keyframes tourpulse{0%{opacity:.95;transform:scale(1)}70%{opacity:0;transform:scale(1.06)}100%{opacity:0}}
+.tourbox{position:fixed;left:16px;right:16px;max-width:400px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:26px;padding:18px 18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.38);border:1px solid color-mix(in srgb,var(--t) 22%,transparent)}
+.tourbox.pop{animation:tourin .32s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tourin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.tourarrow{position:absolute;width:18px;height:18px;background:var(--card);transform:rotate(45deg);border-radius:4px;border:1px solid color-mix(in srgb,var(--t) 22%,transparent)}
+.tourarrow.up{top:-9px;border-right:0;border-bottom:0}.tourarrow.down{bottom:-9px;border-left:0;border-top:0}
+.tourhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.tourcrab{width:58px;height:58px;flex:none;border-radius:18px;background:var(--tl);display:grid;place-items:center;overflow:hidden}
+.tourcrab svg{width:60px;height:60px}
+.tourbox h3{font-size:20px;line-height:1.15;margin:4px 0 0;font-weight:900}
+.tourbox p{margin:0 0 14px;font-size:15.5px;line-height:1.5;color:var(--mut)}
+.tourdots{display:flex;gap:5px;align-items:center}.tourdots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:all .3s}.tourdots i.on{width:20px;background:var(--t)}.tourdots i.done{background:color-mix(in srgb,var(--t) 45%,var(--line))}
+.tourbox .btn{width:100%}.tourbox .btn:focus:not(:focus-visible){outline:none}
+@media (prefers-reduced-motion:reduce){.tourhole,.tourbox.pop,.tourhole::after{animation:none!important;transition:none!important}}
 </style>
 <style>
 .nicline{display:flex;gap:6px;align-items:baseline;justify-content:center;flex-wrap:wrap;margin:8px auto 0;min-height:36px;padding:6px 14px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:800;color:var(--ink)}
@@ -688,7 +701,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border
 <div class="setp" id="setPanel" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="hd"><div class="wrap"><h2 id="setT">Einstellungen</h2><button class="cl" id="setClose" aria-label="Schliessen">×</button></div></div>
   <div class="wrap">
-  <div class="card acccard" id="accCard" style="margin-top:16px"><h2>Konto</h2><div id="accBody"></div><p class="small" id="accMsg" role="status" style="margin:10px 0 0"></p><p class="small muted" id="appVer" translate="no" style="margin:10px 0 0">Canless · Version 46</p></div>
+  <div class="card acccard" id="accCard" style="margin-top:16px"><h2>Konto</h2><div id="accBody"></div><p class="small" id="accMsg" role="status" style="margin:10px 0 0"></p><p class="small muted" id="appVer" translate="no" style="margin:10px 0 0">Canless · Version 47</p></div>
   <div class="card" style="margin-top:16px"><h2>Wie nutzt du die App?</h2><div id="modeList" role="radiogroup" aria-label="Modus"></div><p class="small muted" style="margin:2px 0 0">Du kannst jederzeit wechseln. Limit und Daten stellst du unten bei «Dein Plan» ein.</p></div>
   <div class="card" style="margin-top:14px"><h2>Sprache &amp; Währung</h2>
     <div class="plist">
@@ -763,7 +776,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border
 </div></div>
 
 <div class="crabtoast" id="crabToast" hidden role="status"><div class="ctc"></div><p></p></div>
-<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourT"><div class="tourhole" id="tourHole"></div><div class="tourbox" id="tourBox"><span class="small muted" id="tourN"></span><h3 id="tourT"></h3><p id="tourD"></p><div class="row"><button class="btn2" id="tourSkip">Überspringen</button><button class="btn" id="tourNext">Weiter</button></div></div></div>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourT"><div class="tourhole" id="tourHole"></div><div class="tourbox" id="tourBox"><i class="tourarrow" id="tourArrow"></i><div class="tourhead"><div class="tourcrab" id="tourCrab" aria-hidden="true"></div><div><div class="tourdots" id="tourDots" aria-hidden="true"></div><h3 id="tourT"></h3></div></div><p id="tourD"></p><span class="sr" id="tourN"></span><button class="btn" id="tourNext">Weiter</button></div></div>
 <div class="sheet" id="info" role="dialog" aria-modal="true" aria-labelledby="infoT"><div class="box"><h2 id="infoT"></h2><div id="infoB"></div><div class="acts"><button class="btn" id="infoOk">Verstanden</button></div></div></div>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
@@ -1275,8 +1288,8 @@ const TOUR=[
  {sel:'#crab',t:'Dein Begleiter',d:'Das ist dein Einsiedlerkrebs. Er wohnt in einer alten Snus-Dose, freut sich, wenn du im Limit bleibst, und zieht am Ziel in ein echtes Haus um. Tipp ihn an.'},
  {sel:'.nav button[data-t=plan]',t:'Dein Weg',d:'Auf der Karte siehst du, wo du gerade stehst. Tippe auf eine Station, um Details und Motivation zu sehen.'}];
 let tourI=0,tourList=[];
-function startTour(){document.querySelector('.nav button[data-t=heute]').click();view=mid(new Date());renderToday();tourList=TOUR.filter(s=>{const el=document.querySelector(s.sel);return el&&!el.hidden&&el.getClientRects().length});if(!tourList.length)return;tourI=0;$('#tour').hidden=false;tourStep()}
-function endTour(){$('#tour').hidden=true;if(!S.set.tour){S.set.tour=1;save()}setTimeout(askLetter,400)}
+function startTour(){document.querySelector('.nav button[data-t=heute]').click();view=mid(new Date());renderToday();tourList=TOUR.filter(s=>{const el=document.querySelector(s.sel);return el&&!el.hidden&&el.getClientRects().length});if(!tourList.length)return;tourI=0;$('#tour').hidden=false;tourLock(true);tourStep()}
+function endTour(){$('#tour').hidden=true;tourLock(false);if(!S.set.tour){S.set.tour=1;save()}setTimeout(askLetter,400)}
 function tourStep(){
   const s=tourList[tourI],el=document.querySelector(s.sel),isNav=!!el.closest('.nav');
   if(!isNav)el.scrollIntoView({block:'center'});
@@ -1285,14 +1298,23 @@ function tourStep(){
     const r=el.getBoundingClientRect(),pad=8,hole=$('#tourHole');
     hole.style.left=(r.left-pad)+'px';hole.style.top=(r.top-pad)+'px';hole.style.width=(r.width+pad*2)+'px';hole.style.height=(r.height+pad*2)+'px';
     $('#tourN').textContent=`${tourI+1} von ${tourList.length}`;$('#tourT').textContent=s.t;$('#tourD').textContent=s.d;
+    $('#tourDots').innerHTML=tourList.map((_,i)=>`<i class="${i===tourI?'on':i<tourI?'done':''}"></i>`).join('');
+    if(typeof crabSVG==='function')$('#tourCrab').innerHTML=crabSVG(tourI===tourList.length-1?'party':'happy',{awake:true});
     $('#tourNext').textContent=tourI===tourList.length-1?'Los geht’s':'Weiter';
     const box=$('#tourBox'),bh=box.offsetHeight,below=r.bottom+pad+14+bh<innerHeight;
-    box.style.top=(below?r.bottom+pad+14:Math.max(12,r.top-pad-14-bh))+'px';box.style.visibility='visible';$('#tourNext').focus();
+    box.style.top=(below?r.bottom+pad+16:Math.max(12,r.top-pad-16-bh))+'px';
+    const ar=$('#tourArrow'),bx=box.getBoundingClientRect();ar.className='tourarrow '+(below?'up':'down');ar.style.left=Math.min(bx.width-34,Math.max(16,r.left+r.width/2-bx.left-9))+'px';
+    box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');box.style.visibility='visible';$('#tourNext').focus({preventScroll:true});
+    if(typeof trTree==='function')trTree(box);
   },isNav?30:380);
 }
 $('#tourNext').onclick=()=>{if(tourI<tourList.length-1){tourI++;tourStep()}else endTour()};
-$('#tourSkip').onclick=endTour;
-$('#tour').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();endTour()}},true);
+/* Einführung ist fix: kein Scrollen, kein Überspringen, nur «Weiter» */
+const tourBlock=e=>{if(!$('#tour').hidden&&!(e.type==='keydown'&&(e.key==='Enter'||e.key===' '||e.key==='Tab')))e.preventDefault()};
+function tourLock(on){const d=document.documentElement;d.style.overflow=on?'hidden':'';document.body.style.overflow=on?'hidden':'';
+  for(const ev of['wheel','touchmove'])(on?addEventListener:removeEventListener)(ev,tourBlock,{passive:false});
+  (on?addEventListener:removeEventListener)('keydown',tourKeys,true)}
+function tourKeys(e){if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape'].includes(e.key)&&e.target!==$('#tourNext'))e.preventDefault()}
 addEventListener('resize',()=>{if(!$('#tour').hidden)tourStep()});
 $('#tourAgain').onclick=()=>{const c=$('#setClose');if(c)c.click();setTimeout(startTour,250)};
 
