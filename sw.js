@@ -1,6 +1,6 @@
 // Canless: macht die App offline nutzbar.
 // Bei einer neuen Version die Nummer erhöhen, damit Handys die neuen Dateien laden.
-const CACHE = 'snus-zaehler-v39';
+const CACHE = 'snus-zaehler-v40';
 const SHELL = [
   './',
   './index.html',
@@ -31,7 +31,14 @@ self.addEventListener('activate', (e) => {
 // Zuerst aus dem Speicher antworten (schnell, offline), im Hintergrund aktualisieren.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  // Firebase-Bausteine (für das Login) speichern, damit die App auch offline startet
+  if (u.origin === 'https://www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
+  if (u.origin !== location.origin) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const fresh = fetch(req)
