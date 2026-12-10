@@ -1454,7 +1454,7 @@ async function fbInit(){
   const b=`https://www.gstatic.com/firebasejs/${FB_V}/`;
   const [ap,au,fs]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]);
   const app=ap.initializeApp(FB_CONFIG);
-  fb={A:au,F:fs,auth:au.getAuth(app),db:fs.getFirestore(app)};
+  fb={A:au,F:fs,auth:au.initializeAuth(app,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence],popupRedirectResolver:au.browserPopupRedirectResolver}),db:fs.getFirestore(app)};
   au.getRedirectResult(fb.auth).catch(e=>accMsg(accErr(e),true));
   au.onAuthStateChanged(fb.auth,u=>onAuth(u));
   return fb;
@@ -1534,7 +1534,9 @@ function gateOffline(){
   if(typeof trTree==='function')setTimeout(()=>trTree($('#gate')),0);
 }
 if(FB_CONFIG){
-  $('#gate').hidden=false;
+  /* Schon einmal angemeldet? Dann sofort in die App, das Konto wird im Hintergrund bestätigt */
+  let known=null;try{known=localStorage.getItem(UIDK)}catch(e){}
+  $('#gate').hidden=!!known;
   fbInit().catch(()=>{try{if(localStorage.getItem(UIDK)){gateShow(false);return}}catch(e){}gateOffline()});
 }else $('#gate').hidden=true;
 renderAcc();
