@@ -2419,7 +2419,12 @@ if(!standalone){
   $('#installHint').textContent=ios?'Als App installieren: unten auf «Teilen» tippen, dann «Zum Home-Bildschirm».':'Als App installieren: im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.';
 }
 setTimeout(maybeOnboard,300);
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
+  /* Neue Version installiert: einmal automatisch neu laden */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded){reloaded=true;location.reload()}});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+}
 }
 </script>
 </body>

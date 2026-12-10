@@ -1,6 +1,6 @@
 // Canless: macht die App offline nutzbar.
 // Bei einer neuen Version die Nummer erhöhen, damit Handys die neuen Dateien laden.
-const CACHE = 'snus-zaehler-v41';
+const CACHE = 'snus-zaehler-v42';
 const SHELL = [
   './',
   './index.html',
@@ -39,6 +39,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.origin !== location.origin) return;
+  // Seite selbst: zuerst aus dem Netz (damit neue Versionen sofort da sind), offline aus dem Speicher
+  if (req.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html') || u.pathname.endsWith('sw.js')) {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const fresh = fetch(req)
