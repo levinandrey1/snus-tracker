@@ -113,6 +113,14 @@ button.mnode:focus-visible{outline:3px solid var(--b);outline-offset:3px}
 .fxf{width:6px;height:6px;border-radius:50%;background:#fde047;box-shadow:0 0 8px 3px rgba(253,224,71,.75),0 0 18px 6px rgba(163,230,53,.35);animation:fxdrift ease-in-out infinite alternate,fxglow ease-in-out infinite alternate}
 @keyframes fxdrift{0%{transform:translate(0,0)}33%{transform:translate(26px,-18px)}66%{transform:translate(-14px,-34px)}100%{transform:translate(18px,-8px)}}
 @keyframes fxglow{from{opacity:.15}to{opacity:1}}
+.fxs{border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(199,210,254,.8);animation:fxtw ease-in-out infinite alternate}
+@keyframes fxtw{from{opacity:.15;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.fxmoon{right:9%;top:7%;width:54px;height:54px;border-radius:50%;box-shadow:inset -14px -6px 0 0 #e8ecff;filter:drop-shadow(0 0 14px rgba(199,210,254,.55));transform:rotate(-20deg)}
+.fxshoot{width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.9),transparent);opacity:0;transform:rotate(-28deg);animation:fxshoot 16s linear infinite}
+@keyframes fxshoot{0%{opacity:0;translate:0 0}2%{opacity:1}6%{opacity:0;translate:-220px 120px}100%{opacity:0;translate:-220px 120px}}
+:root:not([data-mode=dark]) .fxs{background:#6366f1;box-shadow:0 0 5px 1px rgba(99,102,241,.45)}
+:root:not([data-mode=dark]) .fxmoon{box-shadow:inset -14px -6px 0 0 #fff;filter:drop-shadow(0 0 10px rgba(99,102,241,.4))}
+:root:not([data-mode=dark]) .fxshoot{background:linear-gradient(90deg,rgba(99,102,241,.8),transparent)}
 :root:not([data-mode=dark]) .fxb{border-color:rgba(8,90,120,.35);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,.2) 60%)}
 @media (prefers-reduced-motion:reduce){#fxLayer i{animation:none!important}}
 .askw{position:fixed;inset:0;z-index:400;background:rgba(6,14,18,.55);display:grid;place-items:center;padding:18px}
@@ -787,7 +795,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border
 <div class="setp" id="setPanel" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="hd"><div class="wrap"><h2 id="setT">Einstellungen</h2><button class="cl" id="setClose" aria-label="Schliessen">×</button></div></div>
   <div class="wrap">
-  <div class="card acccard" id="accCard" style="margin-top:16px"><h2>Konto</h2><div id="accBody"></div><p class="small" id="accMsg" role="status" style="margin:10px 0 0"></p><p class="small muted" id="appVer" translate="no" style="margin:10px 0 0">Canless · Beta 58</p></div>
+  <div class="card acccard" id="accCard" style="margin-top:16px"><h2>Konto</h2><div id="accBody"></div><p class="small" id="accMsg" role="status" style="margin:10px 0 0"></p><p class="small muted" id="appVer" translate="no" style="margin:10px 0 0">Canless · Beta 59</p></div>
   <div id="natSlot"></div>
   <div class="card" style="margin-top:16px"><h2>Wie nutzt du die App?</h2><div id="modeList" role="radiogroup" aria-label="Modus"></div><p class="small muted" style="margin:2px 0 0">Du kannst jederzeit wechseln. Limit und Daten stellst du unten bei «Dein Plan» ein.</p></div>
   <div class="card" style="margin-top:14px"><h2>Sprache &amp; Währung</h2>
@@ -2236,7 +2244,7 @@ const THEMES=[
  {id:'th-sunset',warm:1,n:'Sonnenuntergang',p:150,c:'#f76707',d:'#c45205',l:'#fff0e3',ld:'#3d2615'},
  {id:'th-cherry',warm:1,n:'Kirsche',p:150,c:'#e03157',d:'#b0213f',l:'#ffe6ec',ld:'#44202a'},
  {id:'th-forest',n:'Wald',p:150,c:'#2b8a3e',d:'#1e6b2e',l:'#e3f5e6',ld:'#183a20'},
- {id:'th-night',n:'Mitternacht',p:150,c:'#3b5bdb',d:'#2b44a8',l:'#e6ebff',ld:'#1c2550'},
+ {id:'th-night',n:'Mitternacht',p:150,fx:'star',dk:1,c:'#5b5bf0',d:'#4338ca',l:'#e9e9ff',ld:'#1f1d4d',gs:['#c7d2fe','#6366f1','#1e1b4b'],pv:'#0c0e2b',g:'linear-gradient(160deg,#a5b4fc,#4f46e5 50%,#141238)',bgL:'linear-gradient(180deg,#e4e6ff,#d2d5fb 60%,#bfc3f3) fixed',bgD:'radial-gradient(40% 30% at 85% 4%,rgba(199,210,254,.22),transparent 70%) fixed,linear-gradient(180deg,#15163d,#0b0c26 60%,#05061a) fixed'},
  {id:'th-gold',n:'Gold',p:200,c:'#c99500',d:'#9a7200',l:'#fff6d6',ld:'#3d3210'},
  {id:'th-sakura',warm:1,n:'Kirschblüte',p:250,c:'#ec4899',d:'#be185d',l:'#fce7f3',ld:'#3f1630',gs:['#f9a8d4','#ec4899'],pv:'#fff7fb',g:'linear-gradient(135deg,#f9a8d4,#ec4899)',bgL:'radial-gradient(6px 4px at 22px 24px,#fbcfe8 60%,transparent 62%) 0 0/92px 92px,radial-gradient(5px 3px at 66px 64px,#f9a8d4 60%,transparent 62%) 0 0/92px 92px,#fff7fb',bgD:'radial-gradient(6px 4px at 22px 24px,rgba(249,168,212,.28) 60%,transparent 62%) 0 0/92px 92px,radial-gradient(5px 3px at 66px 64px,rgba(236,72,153,.25) 60%,transparent 62%) 0 0/92px 92px,#1d1420'},
  {id:'th-lava',warm:1,n:'Vulkan',p:250,c:'#ef4444',d:'#b91c1c',l:'#fee2e2',ld:'#3f1717',gs:['#f97316','#ef4444','#be123c'],pv:'#fff1e6',g:'linear-gradient(135deg,#f97316,#ef4444 60%,#be123c)',bgL:'linear-gradient(180deg,#fff1e6,#fff8f3 45%,#f7f9fb) fixed',bgD:'radial-gradient(120% 45% at 50% 100%,rgba(239,68,68,.32),transparent 60%) fixed,radial-gradient(80% 30% at 50% 100%,rgba(249,115,22,.25),transparent 70%) fixed,#1a1212'},
@@ -2359,6 +2367,7 @@ function setFx(fx){let L=document.getElementById('fxLayer');
   const r=(a,b)=>(a+Math.random()*(b-a)).toFixed(2);let s='';
   if(fx==='sea'){s+='<i class="fxray" style="left:12%"></i><i class="fxray" style="left:48%;animation-delay:-3s"></i><i class="fxray" style="left:78%;animation-delay:-6s"></i>';
     for(let k=0;k<18;k++){const z=r(4,14);s+=`<i class="fxb" style="left:${r(0,100)}%;width:${z}px;height:${z}px;animation-duration:${r(9,18)}s;animation-delay:-${r(0,18)}s"></i>`}}
+  if(fx==='star'){s+='<i class="fxmoon"></i>';for(let k=0;k<38;k++){const z=r(1.5,3.4);s+=`<i class="fxs" style="left:${r(0,100)}%;top:${r(0,92)}%;width:${z}px;height:${z}px;animation-duration:${r(2,5)}s;animation-delay:-${r(0,5)}s"></i>`}for(let k=0;k<2;k++)s+=`<i class="fxshoot" style="top:${r(5,35)}%;left:${r(30,90)}%;animation-delay:${r(2,14)}s"></i>`}
   if(fx==='fly')for(let k=0;k<16;k++)s+=`<i class="fxf" style="left:${r(4,96)}%;top:${r(10,95)}%;animation-duration:${r(7,14)}s,${r(2,4)}s;animation-delay:-${r(0,14)}s,-${r(0,4)}s"></i>`;
   L.innerHTML=s;document.body.prepend(L)}
 let cpN=0;
