@@ -801,7 +801,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border
 <div class="setp" id="setPanel" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="hd"><div class="wrap"><h2 id="setT">Einstellungen</h2><button class="cl" id="setClose" aria-label="Schliessen">×</button></div></div>
   <div class="wrap">
-  <div class="card acccard" id="accCard" style="margin-top:16px"><h2>Konto</h2><div id="accBody"></div><p class="small" id="accMsg" role="status" style="margin:10px 0 0"></p><p class="small muted" id="appVer" translate="no" style="margin:10px 0 0">Canless · Version 61</p></div>
+  <div class="card acccard" id="accCard" style="margin-top:16px"><h2>Konto</h2><div id="accBody"></div><p class="small" id="accMsg" role="status" style="margin:10px 0 0"></p><p class="small muted" id="appVer" translate="no" style="margin:10px 0 0">Canless · Version 62</p></div>
   <div id="natSlot"></div>
   <div class="card" style="margin-top:16px"><h2>Wie nutzt du die App?</h2><div id="modeList" role="radiogroup" aria-label="Modus"></div><p class="small muted" style="margin:2px 0 0">Du kannst jederzeit wechseln. Limit und Daten stellst du unten bei «Dein Plan» ein.</p></div>
   <div class="card" style="margin-top:14px"><h2>Sprache &amp; Währung</h2>
@@ -1917,7 +1917,7 @@ function renderFeed(){
      <div class="fcode"><span class="small muted">Dein Code</span><b id="fCode" translate="no">${S.set.refCode?escH(S.set.refCode):'······'}</b></div>
      <button class="btn" id="fRefShare" style="width:100%">Einladung teilen</button>
      <p class="small muted" style="margin:8px 0 0;text-align:center">${rn?(rn===1?'1 Freund eingeladen · +200 Coins':`${rn} Freunde eingeladen · +${rn*200} Coins`):'Noch niemand eingeladen'}</p>
-     ${refEligible()?`<details class="fredeem"><summary>Hast du einen Code von einem Freund?</summary><div class="fped2"><input id="fRedeemIn" maxlength="10" autocapitalize="characters" placeholder="z. B. K7Q2PX" aria-label="Code eingeben"><button class="btn" id="fRedeemOk" style="width:auto">Einlösen</button></div></details>`:S.set.refBy?`<p class="small muted" style="margin:6px 0 0;text-align:center">Mit dem Code ${escH(S.set.refBy)} gestartet · +200 Coins</p>`:''}
+     ${refEligible()?`<details class="fredeem"><summary>Hast du einen Code von einem Freund?</summary><div class="fped2"><input id="fRedeemIn" maxlength="10" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.08em" placeholder="z. B. K7Q2PX" aria-label="Code eingeben"><button class="btn" id="fRedeemOk" style="width:auto">Einlösen</button></div></details>`:S.set.refBy?`<p class="small muted" style="margin:6px 0 0;text-align:center">Mit dem Code ${escH(S.set.refBy)} gestartet · +200 Coins</p>`:''}
   </div>
   <div class="fchips">${chips}<button class="fchip add" id="fNew">+ Neue Gruppe</button></div>
   <div id="fNewBox" hidden class="card"><label for="fNewName" class="small muted">Name der Gruppe</label><input id="fNewName" maxlength="40" placeholder="z. B. Snusfrei-Crew"><button class="btn" id="fNewOk" style="width:100%;margin-top:10px">Gruppe erstellen</button></div>
@@ -1930,6 +1930,7 @@ function renderFeed(){
   $('#fEdit').onclick=()=>{$('#fNameRow').hidden=true;$('#fNameEd').hidden=false;const i=$('#fNick');i.focus();i.select()};
   $('#fNickOk').onclick=saveNick;$('#fNick').onkeydown=e=>{if(e.key==='Enter')saveNick();if(e.key==='Escape')renderFeed()};
   $('#fRefShare').onclick=fShareRef;
+  if($('#fRedeemIn'))$('#fRedeemIn').oninput=e=>{const i=e.target,p=i.selectionStart,v=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);if(v!==i.value){const d=i.value.length-v.length;i.value=v;try{i.setSelectionRange(Math.max(0,p-d),Math.max(0,p-d))}catch(_){}}};
   if($('#fRedeemOk'))$('#fRedeemOk').onclick=async e=>{e.target.disabled=true;if(await fRedeem($('#fRedeemIn').value))renderFeed();else e.target.disabled=false};
   if(!S.set.refCode)fEnsureCode().then(c=>{if(c&&$('#fCode'))$('#fCode').textContent=c});else fRefCount();
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{grpSel=b.dataset.g;renderFeed()});
